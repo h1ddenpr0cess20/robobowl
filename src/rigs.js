@@ -30,7 +30,7 @@ const lasers = [-6.5, 0, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, h
 const heads = [-1, 1].flatMap((s) => [-9].map((z, i) => ({ kind: 'spot', x: s * W, z, height: 3.4, aim: [-s * W * 0.7, 0], radius: 2.8, colors: PALETTES.cosmic, shift: i + (s > 0 ? 2 : 0), reach: 11 })));
 
 const RIGS = {
-  // The default: a mirror ball over the lanes and a chase of coloured PAR cans.
+  // The default: a mirror ball over the lanes and a chase of colored PAR cans.
   disco: [...balls, ...pars(PALETTES.party, 'pulse', 1)],
   par: [...pars(PALETTES.party, 'chase', 2)],
   house: [

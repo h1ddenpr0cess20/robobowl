@@ -40,7 +40,7 @@ const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 
 /**
  * A strip of lane made of `boards` boards laid side by side along z. Each takes its own slice of the engine's wood map (one
- * repeat a metre, the grain running along the lane), so the floor reads as boards, not one sheet.
+ * repeat a meter, the grain running along the lane), so the floor reads as boards, not one sheet.
  */
 function boardsGeometry(GFX, x0, x1, z0, z1, boards, seed) {
   const pos = [], uv = [], index = [], normal = [];

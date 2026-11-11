@@ -1,6 +1,6 @@
 /**
  * Robobowl: ten-pin bowling with robots, on the Madness engine. You are the robot in the middle lane; the others are
- * bowling too. Everything you earn (robot finishes, ball and pin colours, lane woods, light rigs, dances) is in the locker.
+ * bowling too. Everything you earn (robot finishes, ball and pin colors, lane woods, light rigs, dances) is in the locker.
  * This file only wires the parts together: see game.js for the rules, director.js for the camera, world.js for the alley.
  */
 import * as GFX from 'madness-engine/gfx';
@@ -19,8 +19,9 @@ import { createDirector } from './director.js';
 import { createGuide } from './guide.js';
 import { createInput } from './input.js';
 import { createGame } from './game.js';
-import { announceUnlocks, applyLoadout, palOf } from './loadout.js';
-import { BALL_PALETTES, createSave, PIN_PALETTES } from './progress.js';
+import { announceUnlocks, applyLoadout } from './loadout.js';
+import { ballColors, pinColors } from './palettes.js';
+import { createSave } from './progress.js';
 import { position } from './scoring.js';
 import { TEMPO } from './util.js';
 
@@ -48,11 +49,11 @@ const music = createMusic(S.settings);
 const sfx = createSfx(music.audio);
 const L0 = S.loadout;
 const alley = createAlley(GFX, scene, {
-  laneWood: L0.wood_lane, ballPalette: palOf(BALL_PALETTES, L0.ballPalette), ballDesign: L0.ballDesign,
-  pinPalette: palOf(PIN_PALETTES, L0.pinPalette), pinDesign: L0.pinDesign,
+  laneWood: L0.wood_lane, ballPalette: ballColors(L0), ballDesign: L0.ballDesign,
+  pinPalette: pinColors(L0), pinDesign: L0.pinDesign,
 });
 const me = alley.lanes[CENTER];
-const myBall = alley.makeBall({ colors: palOf(BALL_PALETTES, L0.ballPalette), design: L0.ballDesign });
+const myBall = alley.makeBall({ colors: ballColors(L0), design: L0.ballDesign });
 const player = createBowler(GFX, { ball: myBall, x: me.x });
 scene.add(player.group);
 const laneVol = (lane) => (lane.index === CENTER ? 1 : 0.16 / (1 + Math.abs(lane.index - CENTER) * 0.5));
@@ -89,6 +90,7 @@ ctx.ui = createUI(document.getElementById('ui'), {
     onAutoAim: game.autoAim,
     onLocker: () => ctx.ui.locker(),
     onSettings: () => ctx.ui.settings(),
+    onCustom() { save.save(); applyLoadout(ctx); },
     onPick(slot, id) {
       if (slot === 'resin' || slot === 'metal' || slot === 'wood') save.data.loadout.shell = slot;
       save.data.loadout[slot] = id;

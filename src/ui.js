@@ -4,6 +4,7 @@ import { WOOD_SPECIES } from 'madness-engine/textures/wood';
 import { RESIN_COLORS } from 'madness-engine/people';
 import { describe, SECTIONS, unlocked, STATS } from './progress.js';
 import { frames, marks } from './scoring.js';
+import { randomBall, randomPin } from './palettes.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -116,6 +117,19 @@ export function createUI(root, { save, handlers }) {
       const st = save.data.stats, lo = save.data.loadout;
       const fresh = new Set(save.fresh());
       const body = el('div', { class: 'locker-body' });
+      /** The pickers for the custom colors of the ball or the pins, and a button that draws a harmony. */
+      const customEditor = (s) => {
+        const ball = s.slot === 'ballPalette', key = ball ? 'ballCustom' : 'pinCustom';
+        const names = ball ? [['base', 'Base'], ['swirl', 'Swirl'], ['accent', 'Accent'], ['holes', 'Finger holes']] : [['base', 'Body'], ['swirl', 'Marbling'], ['accent', 'Highlight'], ['stripe', 'Neck stripes']];
+        const row = el('div', { class: 'custom' });
+        const fill = () => row.replaceChildren(...names.map(([k, label]) => el('label', { class: 'pick' }, el('input', {
+          type: 'color', value: lo[key][k],
+          onInput: (e) => { lo[key] = { ...lo[key], [k]: e.target.value }; h.onCustom(); },
+          onChange: () => api.locker(tab),
+        }), el('span', {}, label))), el('button', { class: 'pill', onClick: () => { lo[key] = ball ? randomBall() : randomPin(); h.onCustom(); h.sfx?.click?.(); api.locker(tab); } }, 'Randomize'));
+        fill();
+        return row;
+      };
       const draw = (g) => {
         tab = g;
         tabs.forEach((t) => t.classList.toggle('on', t.dataset.g === g));
@@ -125,8 +139,9 @@ export function createUI(root, { save, handlers }) {
             const open = unlocked(st, item);
             const chosen = lo[s.slot] === item.id && (s.slot !== 'resin' && s.slot !== 'metal' && s.slot !== 'wood' ? true : lo.shell === s.slot);
             const sw = swatchOf(s, item);
+            const colors = item.custom ? lo[s.slot === 'ballPalette' ? 'ballCustom' : 'pinCustom'] : item;
             const preview = s.palette
-              ? el('span', { class: 'dots' }, ['base', 'swirl', 'accent', 'stripe'].filter((k) => item[k]).map((k) => el('i', { style: `background:${item[k]}` })))
+              ? el('span', { class: 'dots' }, ['base', 'swirl', 'accent', 'stripe'].filter((k) => colors[k]).map((k) => el('i', { style: `background:${colors[k]}` })))
               : sw ? el('span', { class: 'sw', style: `background:${sw}` }) : null;
             const card = el('button', {
               class: `card ${open ? '' : 'locked'} ${chosen ? 'on' : ''} ${fresh.has(`${s.slot}:${item.id}`) ? 'new' : ''}`,
@@ -135,7 +150,7 @@ export function createUI(root, { save, handlers }) {
             }, preview, el('span', { class: 'nm' }, item.name), el('span', { class: 'rq' }, open ? (item.blurb ?? '') : `🔒 ${describe(item.req)}`));
             grid.append(card);
           }
-          return el('section', {}, el('h3', {}, s.title), grid);
+          return el('section', {}, el('h3', {}, s.title), grid, s.palette && lo[s.slot] === 'custom' ? customEditor(s) : null);
         }));
       };
       const tabs = groups.map((g) => el('button', { class: 'tab', 'data-g': g, onClick: () => draw(g) }, g));

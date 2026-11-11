@@ -77,7 +77,7 @@ export function createGame(GFX, ctx) {
     player.setOffset(th.x - player.releaseDx);
     game.sync();
     player.bowl(scene, (at) => {
-      // No hand lets go the same twice: a few millimetres and a hair of angle.
+      // No hand lets go the same twice: a few millimeters and a hair of angle.
       const noise = () => Math.random() + Math.random() + Math.random() - 1.5;
       runner.launch({ x: th.x + noise() * 0.008, z: at[2], y: at[1], angle: th.angle + noise() * 0.0008, speed: th.speed * (1 + noise() * 0.02), hook: th.hook }, myBall.group);
       game.phase = 'roll';

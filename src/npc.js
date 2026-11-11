@@ -5,7 +5,8 @@
 import { createBowler } from './bowler.js';
 import { aimAngle, SPOTS } from './lane.js';
 import { createRunner } from './runner.js';
-import { BALL_PALETTES, DANCE_LIST, PIN_PALETTES } from './progress.js';
+import { DANCE_LIST } from './progress.js';
+import { BALL_PALETTES } from './palettes.js';
 import { METALS_LIST } from './npc-looks.js';
 import { pick, rand } from './util.js';
 
@@ -13,7 +14,7 @@ const gauss = () => { let s = 0; for (let i = 0; i < 4; i++) s += Math.random();
 
 export function createNpc(GFX, scene, alley, lane, sfx, rig, { onEvent } = {}) {
   const look = pick(METALS_LIST);
-  const palette = pick(BALL_PALETTES);
+  const palette = pick(BALL_PALETTES.filter((p) => !p.custom));
   const ball = alley.makeBall({ widthSegments: 96, heightSegments: 64, colors: palette, design: pick(['marble', 'spiral', 'flame', 'split', 'blotch']) });
   const bowler = createBowler(GFX, { finish: look, ball, detail: 0.5, x: lane.x });
   scene.add(bowler.group);

@@ -4,7 +4,7 @@ Ten-pin bowling with robots, built on the [Madness engine](https://github.com/h1
 
 You are the robot in the middle of a full set of seven lanes; the other robots bowl on the lanes beside you.
 Everything comes from the engine: the standard and heavy robots with their resin, metal and wood finishes, the
-bowling ball and pins with their designs and colours, the lacquered wood lane, the light-show rigs (PAR cans,
+bowling ball and pins with their designs and colors, the lacquered wood lane, the light-show rigs (PAR cans,
 mirror ball, strobes, lasers, moving heads), the dances, and the band.
 
 ```sh

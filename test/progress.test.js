@@ -41,3 +41,36 @@ test('the save round-trips, and a corrupt one is ignored', () => {
   store.setItem('robobowl.v1', '{nope');
   assert.equal(createSave(store).data.stats.pins, 0);
 });
+
+import { BALL_PALETTES, PIN_PALETTES, ballColors, isHex, pinColors, randomBall, randomPin, validCustom } from '../src/palettes.js';
+
+test('there are many palettes, each complete, with its own name and a way to earn it', () => {
+  assert.ok(BALL_PALETTES.length >= 24 && PIN_PALETTES.length >= 20);
+  for (const [list, keys] of [[BALL_PALETTES, ['base', 'swirl', 'accent', 'holes']], [PIN_PALETTES, ['base', 'swirl', 'accent', 'stripe']]]) {
+    assert.equal(new Set(list.map((p) => p.id)).size, list.length, 'unique ids');
+    assert.equal(new Set(list.map((p) => p.name)).size, list.length, 'unique names');
+    for (const p of list) {
+      assert.ok(p.req && typeof p.req.value === 'number', `${p.id} has a requirement`);
+      if (!p.custom) for (const k of keys) assert.ok(isHex(p[k]), `${p.id}.${k} is a color`);
+    }
+    assert.equal(list.at(-1).custom, true, 'the custom option is last');
+  }
+});
+
+test('custom colors: checked on the way in, and a random harmony is always valid', () => {
+  assert.deepEqual(validCustom({ base: 'red', swirl: '#112233' }, { base: '#000000', swirl: '#ffffff' }), { base: '#000000', swirl: '#112233' });
+  assert.deepEqual(validCustom(null, { base: '#abcdef' }), { base: '#abcdef' });
+  for (let i = 0; i < 200; i++) {
+    for (const c of [randomBall(), randomPin()]) for (const v of Object.values(c)) assert.ok(isHex(v), v);
+  }
+  const lo = { ballPalette: 'custom', ballCustom: { base: '#010203', swirl: '#040506', accent: '#070809', holes: '#0a0b0c' }, pinPalette: 'noir' };
+  assert.equal(ballColors(lo).base, '#010203');
+  assert.equal(pinColors(lo).stripe, '#d8a93a');
+});
+
+test('a saved custom color that is not a color is replaced, and the custom option is locked at first', () => {
+  const lo = sanitize({ ballPalette: 'custom', ballCustom: { base: 'nope' } }, emptyStats());
+  assert.equal(lo.ballPalette, 'lagoon');
+  assert.ok(isHex(lo.ballCustom.base));
+  assert.equal(sanitize({ ballPalette: 'custom' }, { ...emptyStats(), strikes: 30 }).ballPalette, 'custom');
+});

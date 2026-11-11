@@ -1,5 +1,5 @@
 /**
- * The lane, the ball and the pins: a small rigid-body simulation in metres, laid out as the real thing is.
+ * The lane, the ball and the pins: a small rigid-body simulation in meters, laid out as the real thing is.
  *
  * The foul line is z = 0 and the lane runs away down -z to the head pin at z = -18.29. x is across the lane
  * (+x to the bowler's right). The ball rolls on the floor (a circle), curving as it hooks once it is out of the oil;
@@ -57,7 +57,7 @@ export function advanceBall(b, dt) {
   b.z += b.vz * dt;
 }
 
-/** The ball's path from release, ignoring the pins: [x, z] every `dz` metres. Used to draw the aiming guide. */
+/** The ball's path from release, ignoring the pins: [x, z] every `dz` meters. Used to draw the aiming guide. */
 export function trajectory({ x, angle, speed, hook }, dz = 0.5) {
   const pts = [[x, 0]];
   const b = { x, z: 0, vx: Math.sin(angle) * speed, vz: -Math.cos(angle) * speed, hook, speed };
@@ -85,7 +85,7 @@ export function createPins(standing = Array(10).fill(true)) {
 export function createRoll(pins, { x, angle, speed, hook, z = 0, y = BALL.r }) {
   const ball = {
     x, z, vx: Math.sin(angle) * speed, vz: -Math.cos(angle) * speed, y, vy: 0, landed: y <= BALL.r + 1e-6,
-    hook, speed, gutter: false, pit: false, done: false, travelled: 0,
+    hook, speed, gutter: false, pit: false, done: false, traveled: 0,
   };
   const roll = {
     ball, pins, time: 0, events: [], settled: false, hits: 0,
@@ -137,7 +137,7 @@ function stepRoll(roll, dt) {
     }
     if (!ball.gutter && !ball.pit) {
       advanceBall(ball, dt);
-      ball.travelled += Math.hypot(ball.vx, ball.vz) * dt;
+      ball.traveled += Math.hypot(ball.vx, ball.vz) * dt;
       if (ball.z < HEAD_Z + 0.9 && Math.abs(ball.x) > LANE.half) {
         // Past the lane's edge before the pins: it is in the gutter for good.
         ball.gutter = true;
