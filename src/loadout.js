@@ -1,7 +1,6 @@
 /** Dressing the alley in what is equipped, and telling the player what is newly unlocked. */
-import { BALL_PALETTES, catalogItem, PIN_PALETTES, sanitize, SECTIONS } from './progress.js';
-
-export const palOf = (list, id) => list.find((p) => p.id === id) ?? list[0];
+import { catalogItem, sanitize, SECTIONS } from './progress.js';
+import { ballColors, pinColors } from './palettes.js';
 
 /** Puts the saved loadout on the robot, the ball, the pins, the lane and the lights. */
 export function applyLoadout(ctx) {
@@ -14,10 +13,8 @@ export function applyLoadout(ctx) {
   else bot.setShell('resin', { color: lo.resin });
   bot.setTrim(lo.trim); bot.setFrame(lo.frame); bot.setAccent(lo.accent);
   player.dance = lo.dance;
-  const bp = palOf(BALL_PALETTES, lo.ballPalette);
-  myBall.setColors({ base: bp.base, swirl: bp.swirl, accent: bp.accent, holes: bp.holes, design: lo.ballDesign });
-  const pp = palOf(PIN_PALETTES, lo.pinPalette);
-  alley.setPinFinish({ palette: { base: pp.base, swirl: pp.swirl, accent: pp.accent, stripe: pp.stripe }, design: lo.pinDesign });
+  myBall.setColors({ ...ballColors(lo), design: lo.ballDesign });
+  alley.setPinFinish({ palette: pinColors(lo), design: lo.pinDesign });
   alley.setLaneWood(lo.wood_lane);
   rigs.set(lo.rig);
 }

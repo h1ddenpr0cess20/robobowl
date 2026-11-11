@@ -30,6 +30,7 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
         if (animate && (!was[i] || was[i].state !== 'up')) runner.drops.set(i, 0.5 + i * 0.015);
       });
       runner.state = 'idle';
+      if (animate && runner.drops.size) onEvent?.({ type: 'racking', lane });
     },
     /** Starts a ball: `throwOf` is { x (across the lane), angle, speed, hook, z, y }; the ball is `mesh` (a bowling ball's group). */
     launch(throwOf, mesh) {
@@ -51,6 +52,7 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
         for (const [i, t] of [...runner.drops]) {
           const left = t - dt;
           const g = lane.pins[i];
+          if (left > 0) runner.drops.set(i, left);
           if (left <= 0) { runner.drops.delete(i); g.position.y = 0; if (onEvent) onEvent({ type: 'rack', at: [lane.x + SPOTS[i].x, SPOTS[i].z] }); }
           else { g.position.y = Math.max(0, left - 0.1) * 1.2; }
           if (left > 0) g.visible = true;
@@ -72,8 +74,8 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
           const sp = Math.hypot(b.vx, b.vz) * dt, ang = sp / 0.108;
           if (sp > 0) {
             const ax = new GFX.Vector3(b.vz, 0, -b.vx).normalize();
-            q.setFromAxisAngle(ax, -ang);
-            // (-z travel rolls about +x, as -vz goes.)
+            // A ball rolling along (vx, vz) turns about up × heading: its top goes the way it is going.
+            q.setFromAxisAngle(ax, ang);
             runner.ball.quaternion.premultiply(q);
           }
         }

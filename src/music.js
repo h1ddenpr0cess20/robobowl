@@ -1,14 +1,14 @@
-/** The band, playing a theme at the alley's tempo once the sound wakes, and its beat for the lights. */
+/** The music: robotic techno (techno.js), starting when the sound wakes, and its beat for the lights and dances. */
 import { createAudio } from 'madness-engine/audio';
-import { createBand, THEMES } from 'madness-engine/music/band';
-import { TEMPO } from './rigs.js';
+import { createTechno } from './techno.js';
+import { TEMPO } from './util.js';
 
 export function createMusic(settings) {
-  let band = null;
+  let techno = null;
   const audio = createAudio({
     storageKey: 'robobowl.muted', glue: true, volume: { music: settings.music, sfx: settings.sfx },
-    onWake(a) { band = createBand(a.ctx, a.music, a.noise); band.start(THEMES.strip, TEMPO); },
+    onWake(a) { techno = createTechno(a.ctx, a.music, a.noise); techno.start(TEMPO); },
   });
   for (const event of ['pointerdown', 'keydown']) addEventListener(event, () => audio.wake(), { passive: true });
-  return { audio, beat: () => band?.beatAt?.() ?? null };
+  return { audio, beat: () => techno?.beatAt?.() ?? null };
 }

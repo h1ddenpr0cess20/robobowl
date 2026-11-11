@@ -4,6 +4,8 @@
  */
 import { saveSlot } from 'madness-engine/storage';
 import { frames, marks } from './scoring.js';
+import { BALL_PALETTES, DEFAULT_CUSTOM, PIN_PALETTES, validCustom } from './palettes.js';
+export { BALL_PALETTES, PIN_PALETTES };
 
 export const SAVE_KEY = 'robobowl.v1';
 
@@ -35,22 +37,24 @@ export function describe(req) {
 
 export const unlocked = (stats, item) => (stats[item.req.stat] ?? 0) >= item.req.value;
 
-const ladder = (stat, ids, steps) => ids.map((id, i) => ({ id, req: at(stat, steps[i]) }));
+/** How far along `item`'s unlock is: { have, need, fraction }. */
+export function progressOf(stats, item) {
+  const need = item.req.value, have = Math.min(need, stats[item.req.stat] ?? 0);
+  return { have, need, fraction: need ? have / need : 1 };
+}
 
-export const BALL_PALETTES = [
-  { id: 'lagoon', name: 'Lagoon', base: '#102b45', swirl: '#18b6b0', accent: '#f3d16b', holes: '#050d18', req: free },
-  { id: 'ember', name: 'Ember', base: '#35162f', swirl: '#ed5a47', accent: '#ffd17b', holes: '#11070f', req: at('pins', 40) },
-  { id: 'amethyst', name: 'Amethyst', base: '#211742', swirl: '#9d70e8', accent: '#f4a8d4', holes: '#0b0717', req: at('pins', 100) },
-  { id: 'jade', name: 'Jade', base: '#10352d', swirl: '#38b984', accent: '#d9e978', holes: '#04120d', req: at('pins', 200) },
-  { id: 'arctic', name: 'Arctic', base: '#173750', swirl: '#6fcde5', accent: '#f4f0e9', holes: '#07111a', req: at('pins', 350) },
-  { id: 'candy', name: 'Candy', base: '#491c50', swirl: '#ef65a6', accent: '#ffce68', holes: '#17091a', req: at('pins', 550) },
-  { id: 'nebula', name: 'Nebula', base: '#101b45', swirl: '#635cf0', accent: '#43e0c0', holes: '#060b1c', req: at('pins', 800) },
-  { id: 'tiger', name: 'Tiger', base: '#492b19', swirl: '#d98b3c', accent: '#f5dca2', holes: '#140d08', req: at('pins', 1100) },
-  { id: 'obsidian', name: 'Obsidian', base: '#0a0a0f', swirl: '#2c2c3a', accent: '#c7ccd8', holes: '#000000', req: at('strikes', 12) },
-  { id: 'toxic', name: 'Toxic', base: '#0e2a12', swirl: '#7dff3a', accent: '#f4ff7a', holes: '#030a04', req: at('strikes', 24) },
-  { id: 'sunset', name: 'Sunset', base: '#3a0f36', swirl: '#ff6a3a', accent: '#ffe27a', holes: '#12040f', req: at('spares', 20) },
-  { id: 'royal', name: 'Royal', base: '#14134a', swirl: '#c8a13a', accent: '#fff1b5', holes: '#05051c', req: at('best', 200) },
-];
+/** Of `items`, the locked one closest to being earned (by the share of its requirement already met), or null if all are open. */
+export function nextUnlock(stats, items) {
+  let best = null;
+  for (const item of items) {
+    if (unlocked(stats, item)) continue;
+    const p = progressOf(stats, item);
+    if (!best || p.fraction > best.fraction) best = { item, ...p };
+  }
+  return best;
+}
+
+const ladder = (stat, ids, steps) => ids.map((id, i) => ({ id, req: at(stat, steps[i]) }));
 
 export const BALL_DESIGNS = [
   { id: 'marble', name: 'Marble', req: free },
@@ -64,17 +68,6 @@ export const PIN_DESIGNS = [
   { id: 'classic', name: 'Classic', req: free },
   { id: 'pearl', name: 'Pearl', req: at('games', 3) },
   { id: 'swirl', name: 'Swirl', req: at('strikes', 25) },
-];
-
-export const PIN_PALETTES = [
-  { id: 'regulation', name: 'Regulation', base: '#f3f0e8', swirl: '#d9d5cb', accent: '#fffdf6', stripe: '#c51d2c', req: free },
-  { id: 'azure', name: 'Azure stripe', base: '#f1f3f5', swirl: '#cfd8e2', accent: '#ffffff', stripe: '#1f5fd0', req: at('pins', 60) },
-  { id: 'noir', name: 'Noir & gold', base: '#17171c', swirl: '#34343e', accent: '#8a8a99', stripe: '#d8a93a', req: at('pins', 160) },
-  { id: 'bubblegum', name: 'Bubblegum', base: '#ffd1e2', swirl: '#ff8fb8', accent: '#fff2f8', stripe: '#6a2cd6', req: at('pins', 320) },
-  { id: 'mint', name: 'Mint', base: '#d6f5e6', swirl: '#8ee0b8', accent: '#f2fff9', stripe: '#0f6a52', req: at('pins', 520) },
-  { id: 'tangerine', name: 'Tangerine', base: '#ffb25a', swirl: '#e8741a', accent: '#ffe6bf', stripe: '#2a1a12', req: at('pins', 760) },
-  { id: 'cobalt', name: 'Cobalt', base: '#1d3f9a', swirl: '#2f63d8', accent: '#9fc0ff', stripe: '#f4f1e6', req: at('pins', 1050) },
-  { id: 'lime', name: 'Lime', base: '#caff4a', swirl: '#7fe01f', accent: '#f6ffd0', stripe: '#101810', req: at('spares', 30) },
 ];
 
 export const RESIN = [
@@ -98,7 +91,7 @@ export const ACCENTS = [
   { id: '#ffb02e', name: 'Amber', req: at('pins', 180) }, { id: '#ff4040', name: 'Red', req: at('pins', 300) }, { id: '#ffffff', name: 'White', req: at('pins', 450) },
   { id: '#a46bff', name: 'Violet', req: at('pins', 650) }, { id: '#c8ff2e', name: 'Lime', req: at('pins', 900) },
 ];
-export const LANE_WOODS = ladder('pins', ['maple', 'pine', 'oak', 'ash', 'cherry', 'teak', 'mahogany', 'walnut'], [0, 100, 250, 500, 800, 1200, 1700, 2300])
+export const LANE_WOODS = ladder('pins', ['walnut', 'maple', 'pine', 'oak', 'ash', 'cherry', 'teak', 'mahogany'], [0, 100, 250, 500, 800, 1200, 1700, 2300])
   .map((x) => ({ ...x, name: cap(x.id) }));
 export const DANCE_LIST = [
   { id: 'disco', name: 'Disco', req: free }, { id: 'bounce', name: 'Bounce', req: free },
@@ -107,9 +100,9 @@ export const DANCE_LIST = [
 ];
 /** The light rigs: what hangs over the lanes (see rigs.js). */
 export const RIGS = [
-  { id: 'house', name: 'House lights', blurb: 'Warm bulbs and a pair of PAR cans', req: free },
-  { id: 'par', name: 'PAR wash', blurb: 'Colour-changing PAR cans down the lane', req: at('games', 1) },
-  { id: 'disco', name: 'Disco', blurb: 'A mirror ball over the pins and a wash of colour', req: at('games', 2) },
+  { id: 'disco', name: 'Disco', blurb: 'Mirror balls over the lanes and a chase of colored PAR cans', req: free },
+  { id: 'par', name: 'PAR wash', blurb: 'Colored PAR cans down every lane, fading round the color wheel', req: free },
+  { id: 'house', name: 'House lights', blurb: 'Warm bulbs and a pair of PAR cans', req: at('games', 1) },
   { id: 'strobe', name: 'Strobe night', blurb: 'PAR cans and strobes that pop on the beat', req: at('strikes', 15) },
   { id: 'laser', name: 'Laser show', blurb: 'Sweeping lasers and moving heads', req: at('strikes', 30) },
   { id: 'cosmic', name: 'Full cosmic', blurb: 'Everything at once', req: at('turkeys', 3) },
@@ -125,9 +118,9 @@ export const SECTIONS = [
   { group: 'Robot', slot: 'frame', title: 'Frame metal', items: FRAME_METALS },
   { group: 'Robot', slot: 'accent', title: 'Eye glow', items: ACCENTS, swatch: true },
   { group: 'Robot', slot: 'dance', title: 'Victory dance', items: DANCE_LIST },
-  { group: 'Ball', slot: 'ballPalette', title: 'Ball colours', items: BALL_PALETTES, palette: true },
+  { group: 'Ball', slot: 'ballPalette', title: 'Ball colors', items: BALL_PALETTES, palette: true },
   { group: 'Ball', slot: 'ballDesign', title: 'Ball design', items: BALL_DESIGNS },
-  { group: 'Pins', slot: 'pinPalette', title: 'Pin colours', items: PIN_PALETTES, palette: true },
+  { group: 'Pins', slot: 'pinPalette', title: 'Pin colors', items: PIN_PALETTES, palette: true },
   { group: 'Pins', slot: 'pinDesign', title: 'Pin design', items: PIN_DESIGNS },
   { group: 'Venue', slot: 'wood_lane', title: 'Lane wood', items: LANE_WOODS },
   { group: 'Venue', slot: 'rig', title: 'Lighting rig', items: RIGS },
@@ -135,7 +128,8 @@ export const SECTIONS = [
 
 export const DEFAULT_LOADOUT = Object.freeze({
   build: 'standard', shell: 'resin', resin: 'white', metal: 'steel', wood: 'pine', trim: 'black', frame: 'titanium', accent: '#39d0ff',
-  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'maple', rig: 'house',
+  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'walnut', rig: 'disco',
+  ballCustom: DEFAULT_CUSTOM.ball, pinCustom: DEFAULT_CUSTOM.pin,
 });
 /** Which section "Shell" picks: resin, metal or wood (its choice is in the locker's shell tabs). */
 export const SHELL_KINDS = ['resin', 'metal', 'wood'];
@@ -161,6 +155,8 @@ export function sanitize(loadout, stats) {
     if (!item || !unlocked(stats, item)) out[s.slot] = DEFAULT_LOADOUT[s.slot];
   }
   if (!SHELL_KINDS.includes(out.shell)) out.shell = 'resin';
+  out.ballCustom = validCustom(out.ballCustom, DEFAULT_CUSTOM.ball);
+  out.pinCustom = validCustom(out.pinCustom, DEFAULT_CUSTOM.pin);
   return out;
 }
 
@@ -208,5 +204,7 @@ export function createSave(store) {
       return fresh;
     },
     markSeen() { data.seen = [...unlockedIds(data.stats)]; },
+    /** Marks only these (`slot:id`) as looked at. */
+    markSeenIds(ids) { data.seen = [...new Set([...data.seen, ...ids])]; },
   };
 }

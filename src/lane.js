@@ -1,5 +1,5 @@
 /**
- * The lane, the ball and the pins: a small rigid-body simulation in metres, laid out as the real thing is.
+ * The lane, the ball and the pins: a small rigid-body simulation in meters, laid out as the real thing is.
  *
  * The foul line is z = 0 and the lane runs away down -z to the head pin at z = -18.29. x is across the lane
  * (+x to the bowler's right). The ball rolls on the floor (a circle), curving as it hooks once it is out of the oil;
@@ -43,17 +43,29 @@ export function hookAccel(hook, speed, z) {
   return hook * 2.2 * grip * clamp(8 / speed, 0.6, 1.5);
 }
 
-/** The ball's path from release, ignoring the pins: [x, z] every `dz` metres. Used to draw the aiming guide. */
+/**
+ * Moves a free ball on for `dt`: the hook turns its heading (it does not add speed) and the boards slow it, a little in the oil
+ * and more where the lane is dry. `b` has x, z, vx, vz, hook and speed (the speed it was thrown at).
+ */
+export function advanceBall(b, dt) {
+  const before = Math.hypot(b.vx, b.vz);
+  b.vx += hookAccel(b.hook, b.speed, b.z) * dt;
+  const now = Math.max(1, before - (b.z > -12 ? 0.12 : 0.34) * dt);
+  const k = now / (Math.hypot(b.vx, b.vz) || 1);
+  b.vx *= k; b.vz *= k;
+  b.x += b.vx * dt;
+  b.z += b.vz * dt;
+}
+
+/** The ball's path from release, ignoring the pins: [x, z] every `dz` meters. Used to draw the aiming guide. */
 export function trajectory({ x, angle, speed, hook }, dz = 0.5) {
   const pts = [[x, 0]];
-  let px = x, pz = 0, vx = Math.sin(angle) * speed, vz = -Math.cos(angle) * speed;
-  const dt = 1 / 120;
+  const b = { x, z: 0, vx: Math.sin(angle) * speed, vz: -Math.cos(angle) * speed, hook, speed };
   let next = -dz;
-  for (let i = 0; i < 4000 && pz > HEAD_Z - 0.6; i++) {
-    vx += hookAccel(hook, speed, pz) * dt;
-    px += vx * dt; pz += vz * dt;
-    if (Math.abs(px) > LANE.half) break;
-    if (pz <= next) { pts.push([px, pz]); next -= dz; }
+  for (let i = 0; i < 4000 && b.z > HEAD_Z - 0.6; i++) {
+    advanceBall(b, 1 / 120);
+    if (Math.abs(b.x) > LANE.half) break;
+    if (b.z <= next) { pts.push([b.x, b.z]); next -= dz; }
   }
   return pts;
 }
@@ -73,7 +85,7 @@ export function createPins(standing = Array(10).fill(true)) {
 export function createRoll(pins, { x, angle, speed, hook, z = 0, y = BALL.r }) {
   const ball = {
     x, z, vx: Math.sin(angle) * speed, vz: -Math.cos(angle) * speed, y, vy: 0, landed: y <= BALL.r + 1e-6,
-    hook, speed, gutter: false, pit: false, done: false, travelled: 0,
+    hook, speed, gutter: false, pit: false, done: false, traveled: 0,
   };
   const roll = {
     ball, pins, time: 0, events: [], settled: false, hits: 0,
@@ -124,10 +136,8 @@ function stepRoll(roll, dt) {
       if (ball.y <= BALL.r) { ball.y = BALL.r; roll.events.push({ type: 'land', speed: -ball.vy, at: [ball.x, ball.z] }); ball.vy = 0; ball.landed = true; }
     }
     if (!ball.gutter && !ball.pit) {
-      ball.vx += hookAccel(ball.hook, ball.speed, ball.z) * dt;
-      ball.x += ball.vx * dt;
-      ball.z += ball.vz * dt;
-      ball.travelled += Math.hypot(ball.vx, ball.vz) * dt;
+      advanceBall(ball, dt);
+      ball.traveled += Math.hypot(ball.vx, ball.vz) * dt;
       if (ball.z < HEAD_Z + 0.9 && Math.abs(ball.x) > LANE.half) {
         // Past the lane's edge before the pins: it is in the gutter for good.
         ball.gutter = true;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPins, createRoll, hookAccel, LANE, SPOTS, trajectory } from '../src/lane.js';
+import { advanceBall, aimAngle, createPins, createRoll, hookAccel, LANE, SPOTS, trajectory } from '../src/lane.js';
 
 const throwOf = (o) => ({ x: 0, angle: 0, speed: 8, hook: 0, ...o });
 const down = (r) => r.filter((s) => !s).length;
@@ -49,4 +49,33 @@ test('already-down pins stay out of the second ball', () => {
   const r = createRoll(createPins(standing), throwOf({ x: 0.4, angle: 0.0, hook: 0, speed: 8 }));
   const res = r.finish();
   assert.equal(res.filter(Boolean).length <= 2, true);
+});
+
+test('a hooking ball turns and slows: it never gains speed', () => {
+  const b = { x: 0.3, z: 0, vx: 0.1, vz: -8.5, hook: -1, speed: 8.5 };
+  let last = Math.hypot(b.vx, b.vz);
+  for (let i = 0; i < 2000 && b.z > -18; i++) {
+    advanceBall(b, 1 / 120);
+    const now = Math.hypot(b.vx, b.vz);
+    assert.ok(now <= last + 1e-9, 'speed only falls');
+    last = now;
+  }
+  assert.ok(last < 8.5 && last > 6.5, `a believable speed at the pins (${last.toFixed(2)})`);
+  assert.ok(b.vx < 0, 'it has turned toward the hook side');
+});
+
+test('strikes are earned: not from the default aim, about half the time from a good one', () => {
+  const noise = () => Math.random() + Math.random() + Math.random() - 1.5;
+  const rate = (target, n = 120) => {
+    let strikes = 0;
+    for (let i = 0; i < n; i++) {
+      const t = { x: 0.2, hook: -0.3, speed: 8.2, z: -0.04, y: 0.33 };
+      const roll = createRoll(createPins(), { ...t, angle: aimAngle(t.x, target, t.hook, t.speed) + noise() * 0.0008, speed: t.speed * (1 + noise() * 0.02) });
+      if (roll.finish().every((s) => !s)) strikes++;
+    }
+    return strikes / n;
+  };
+  assert.equal(rate(0.2), 0, 'the starting aim is not a strike');
+  const good = rate(0.075);
+  assert.ok(good > 0.25 && good < 0.8, `a pocket shot strikes sometimes, not always (${good})`);
 });

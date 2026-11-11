@@ -4,24 +4,20 @@
  */
 import { createBowlingBall } from 'madness-engine/props/bowling-ball';
 import { createBowlingPin } from 'madness-engine/props/bowling-pin';
-import { woodTexture } from 'madness-engine/textures/wood';
+import { woodBoardMaterial } from 'madness-engine/props/wood-board';
 import { FLOORS, tiled } from 'madness-engine/textures/painters';
 import { BALL, LANE, PIN, SPOTS } from './lane.js';
 
-/** Seven lanes side by side, the player's in the middle. */
-export const LANES = 7;
-export const CENTER = 3;
+/** Nine lanes side by side, wall to wall, the player's in the middle. */
+export const LANES = 9;
+export const CENTER = 4;
 export const PITCH = 1.95;
 export const laneX = (i) => (i - CENTER) * PITCH;
+/** Half the width of the room: the lanes fill it. */
+export const HALL = (LANES * PITCH) / 2;
 
 const PIN_SEG = { widthSegments: 128, heightSegments: 192 };
 
-function setWrap(GFX, tex) {
-  if (!tex) return tex;
-  tex.wrapS = tex.wrapT = GFX.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 /** A flat rectangle on the floor from x0..x1 and z0..z1 at height y, its texture coordinates running along the lane. */
 function floorRect(GFX, x0, x1, z0, z1, y, { u = 1, v = 1, alongZ = true } = {}) {
@@ -36,6 +32,59 @@ function floorRect(GFX, x0, x1, z0, z1, y, { u = 1, v = 1, alongZ = true } = {})
   g.setAttribute('uv', new GFX.BufferAttribute(new Float32Array(uv), 2));
   g.setAttribute('normal', new GFX.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
   g.setIndex([0, 2, 1, 0, 3, 2]);
+  return g;
+}
+
+/** A cheap deterministic hash in [0, 1), so each board of a lane is cut from its own part of the wood. */
+const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+/**
+ * A strip of lane made of `boards` boards laid side by side along z. Each takes its own slice of the engine's wood map (one
+ * repeat a meter, the grain running along the lane), so the floor reads as boards, not one sheet.
+ */
+function boardsGeometry(GFX, x0, x1, z0, z1, boards, seed) {
+  const pos = [], uv = [], index = [], normal = [];
+  const w = (x1 - x0) / boards;
+  for (let i = 0; i < boards; i++) {
+    const xa = x0 + i * w, xb = xa + w * 0.985; // a hair between boards
+    const u0 = hash(i, seed) * 8, v0 = hash(seed, i + 3) * 4;
+    const k = pos.length / 3;
+    for (const [x, z] of [[xa, z0], [xb, z0], [xb, z1], [xa, z1]]) {
+      pos.push(x, 0, z);
+      normal.push(0, 1, 0);
+      uv.push(u0 - z * 0.8, v0 + (x - xa) * 3.2);
+    }
+    index.push(k, k + 2, k + 1, k, k + 3, k + 2);
+  }
+  const g = new GFX.BufferGeometry();
+  g.setAttribute('position', new GFX.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('uv', new GFX.BufferAttribute(new Float32Array(uv), 2));
+  g.setAttribute('normal', new GFX.BufferAttribute(new Float32Array(normal), 3));
+  g.setIndex(index);
+  return g;
+}
+
+/** A gutter: a smooth channel from the lane's edge, down and up again to the rail, running to the pit. */
+const GUTTER_DEPTH = 0.07;
+function gutterGeometry(GFX, side) {
+  const steps = 14, z0 = 0, z1 = LANE.deckEnd;
+  const pos = [], uv = [], index = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = side * (LANE.half + t * LANE.gutter);
+    const y = -GUTTER_DEPTH * Math.sin(Math.PI * t) ** 0.8;
+    pos.push(x, y, z0, x, y, z1);
+    uv.push(t, 0, t, 1);
+  }
+  for (let i = 0; i < steps; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    index.push(...(side > 0 ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+  }
+  const g = new GFX.BufferGeometry();
+  g.setAttribute('position', new GFX.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('uv', new GFX.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
   return g;
 }
 
@@ -85,23 +134,18 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   const dark = (color, o = {}) => new GFX.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1, ...o });
   const length = -LANE.deckEnd;
   const reach = LANE.half + LANE.gutter; // from a lane's middle to the edge of its gutter
-  const span = (LANES * PITCH) / 2 + 1;
+  const span = HALL;
 
-  // ——— the boards: lacquered wood, grain along the lane, a shiny coat of oil on top.
-  const woodMaterial = (name, color, clearcoatRoughness) => new GFX.MeshPhysicalMaterial({
-    name, color, roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness, bumpScale: 0.3,
-  });
-  const laneMat = woodMaterial('lane', '#ffffff', 0.04);
-  const approachMat = woodMaterial('approach', '#d9cfc2', 0.12);
-  const BOARDS = 12;
-  const laneUV = { u: 0.55, v: BOARDS / (LANE.half * 2) };
+  // ——— the boards: the engine's lacquered wood, as it makes it for its tables and chairs.
+  const boardMeshes = [];
+  let laneMat = null;
   function setLaneWood(species) {
-    const tex = woodTexture(GFX, species, 'lacquered');
-    for (const m of [laneMat, approachMat]) {
-      m.map = setWrap(GFX, tex.map); m.bumpMap = setWrap(GFX, tex.bump);
-      m.needsUpdate = true;
-    }
+    const next = woodBoardMaterial(GFX, species, 'lacquered');
+    for (const t of [next.map, next.bumpMap]) if (t) { t.wrapS = t.wrapT = GFX.RepeatWrapping; t.needsUpdate = true; }
+    for (const m of boardMeshes) m.material = next;
+    laneMat = next;
   }
+  const BOARDS = 39;
   setLaneWood(laneWood);
 
   const ink = new GFX.MeshStandardMaterial({ color: '#1a1410', roughness: 0.35, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -111,8 +155,7 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   arrowGeo.setIndex([0, 1, 2]);
   const dotGeo = new GFX.CircleGeometry(0.0095, 14);
   const foulGeo = new GFX.PlaneGeometry(LANE.width, 0.025);
-  const gutterMat = new GFX.MeshPhysicalMaterial({ color: '#17161c', roughness: 0.3, metalness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const lipMat = dark('#2a2420', { roughness: 0.4 });
+  const gutterMat = new GFX.MeshPhysicalMaterial({ color: '#1a1920', roughness: 0.28, metalness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.15, side: GFX.DoubleSide });
   const railMat = new GFX.MeshPhysicalMaterial({ color: '#16131f', roughness: 0.22, metalness: 0.55, clearcoat: 0.8, clearcoatRoughness: 0.1 });
   const returnMat = new GFX.MeshPhysicalMaterial({ color: '#3b2a8a', roughness: 0.25, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
 
@@ -133,9 +176,10 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   const lanes = [];
   for (let i = 0; i < LANES; i++) {
     const x = laneX(i);
-    const lane = new GFX.Mesh(floorRect(GFX, x - LANE.half, x + LANE.half, -length, 0, 0, laneUV), laneMat);
-    const approach = new GFX.Mesh(floorRect(GFX, x - reach, x + reach, 0, LANE.approach, 0, laneUV), approachMat);
+    const lane = new GFX.Mesh(boardsGeometry(GFX, x - LANE.half, x + LANE.half, -length, 0, BOARDS, i * 2 + 1), laneMat);
+    const approach = new GFX.Mesh(boardsGeometry(GFX, x - reach, x + reach, 0, LANE.approach, 49, i * 2 + 2), laneMat);
     lane.receiveShadow = approach.receiveShadow = true;
+    boardMeshes.push(lane, approach);
     group.add(lane, approach);
     flat(foulGeo, x, -0.0125);
     for (let k = -3; k <= 3; k++) {
@@ -143,13 +187,11 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
       flat(dotGeo, x + k * 0.1524, -2.4);
       flat(dotGeo, x + k * 0.1524, 2.9);
     }
-    for (const s of [-1, 1]) {
-      const x0 = x + s * LANE.half, x1 = x + s * reach;
-      const g = new GFX.Mesh(floorRect(GFX, Math.min(x0, x1), Math.max(x0, x1), -length - 0.9, 0, -0.07), gutterMat);
+    for (const side of [-1, 1]) {
+      const g = new GFX.Mesh(gutterGeometry(GFX, side), gutterMat);
+      g.position.x = x;
       g.receiveShadow = true;
-      const lip = new GFX.Mesh(new GFX.BoxGeometry(0.01, 0.07, length + 0.9), lipMat);
-      lip.position.set(x0, -0.035, -length / 2 - 0.45);
-      group.add(g, lip);
+      group.add(g);
     }
     // The pit behind the deck, and the sign over it, a number for the lane.
     const pit = new GFX.Mesh(new GFX.BoxGeometry(reach * 2, 0.6, 1.1), dark('#050507', { roughness: 0.9 }));
@@ -166,30 +208,27 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   for (let i = -1; i < LANES; i++) {
     const x = laneX(0) + (i + 0.5) * PITCH;
     const w = PITCH - reach * 2;
-    const rail = new GFX.Mesh(new GFX.BoxGeometry(w, 0.1, length + 0.9), railMat);
-    rail.position.set(x, 0.05 - 0.0, -length / 2 - 0.45);
+    const rail = new GFX.Mesh(new GFX.BoxGeometry(w, 0.07, -LANE.deckEnd), railMat);
+    rail.position.set(x, 0.015, LANE.deckEnd / 2);
     rail.receiveShadow = true;
     const ret = new GFX.Mesh(new GFX.BoxGeometry(w * 0.9, 0.26, 1.5), returnMat);
     ret.position.set(x, 0.13, 3.9);
     ret.castShadow = ret.receiveShadow = true;
-    const hood = new GFX.Mesh(new GFX.CylinderGeometry(w * 0.3, w * 0.3, 1.5, 16, 1, false, 0, Math.PI), railMat);
-    hood.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-    hood.position.set(x, 0.46, 1.7);
-    hood.visible = false;
     group.add(rail, ret);
   }
+  // Behind the approach, the concourse: carpet. Nothing at the sides: the lanes run wall to wall.
   const carpet = FLOORS.carpet(GFX);
   const floorMat = new GFX.MeshStandardMaterial({ color: '#4a3a7a', roughness: 0.9, map: tiled(GFX, carpet.map, 1, 1), bumpMap: tiled(GFX, carpet.bump, 1, 1), bumpScale: 0.2 });
-  const floorFront = new GFX.Mesh(floorRect(GFX, -span - 6, span + 6, LANE.approach - 0.01, 18, -0.01, { u: 0.5, v: 0.5, alongZ: false }), floorMat);
-  const floorSide = (a, b) => new GFX.Mesh(floorRect(GFX, a, b, -26, LANE.approach, -0.01, { u: 0.5, v: 0.5, alongZ: false }), floorMat);
-  const floorUnder = new GFX.Mesh(floorRect(GFX, -span, span, -26, LANE.approach, -0.11, { u: 0.5, v: 0.5, alongZ: false }), dark('#050507'));
-  const sideL = floorSide(-span - 6, -span), sideR = floorSide(span, span + 6);
-  for (const f of [floorFront, sideL, sideR]) { f.receiveShadow = true; group.add(f); }
-  group.add(floorUnder);
+  const floorFront = new GFX.Mesh(floorRect(GFX, -span - 0.3, span + 0.3, LANE.approach - 0.01, 18, -0.01, { u: 0.5, v: 0.5, alongZ: false }), floorMat);
+  floorFront.receiveShadow = true;
+  // The dark floor beneath the whole bed, and between the approaches.
+  const floorUnder = new GFX.Mesh(floorRect(GFX, -span - 0.3, span + 0.3, -26, LANE.approach, -0.11, { u: 0.5, v: 0.5, alongZ: false }), dark('#050507'));
+  const approachFill = new GFX.Mesh(floorRect(GFX, -span, span, 0, LANE.approach, -0.03, { u: 0.5, v: 0.5, alongZ: false }), dark('#17121f', { roughness: 0.4, metalness: 0.4 }));
+  group.add(floorFront, floorUnder, approachFill);
 
   // ——— the masking unit and the walls.
   const wallMat = new GFX.MeshStandardMaterial({ color: '#0a0812', roughness: 0.7, metalness: 0.2 });
-  const wallW = span * 2 + 12;
+  const wallW = span * 2 + 0.6;
   const wall = new GFX.Mesh(new GFX.BoxGeometry(wallW, 6.5, 0.3), wallMat);
   wall.position.set(0, 3.25, LANE.backWall - 0.15);
   const masking = new GFX.Mesh(new GFX.BoxGeometry(span * 2, 0.7, 1.5), dark('#0d0b14', { roughness: 0.4, metalness: 0.4 }));
@@ -199,7 +238,7 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   group.add(wall, masking, board);
   for (const s of [-1, 1]) {
     const w = new GFX.Mesh(new GFX.BoxGeometry(0.3, 6.5, 50), wallMat);
-    w.position.set(s * (span + 6), 3.25, -4);
+    w.position.set(s * (span + 0.3), 3.25, -4);
     group.add(w);
   }
   const ceiling = new GFX.Mesh(new GFX.BoxGeometry(wallW, 0.3, 50), dark('#07060d', { roughness: 0.9 }));
@@ -207,7 +246,7 @@ export function createAlley(GFX, scene, { laneWood = 'maple', ballPalette, ballD
   group.add(ceiling);
 
   return {
-    group, lanes, laneMat, setLaneWood, template, span,
+    group, lanes, setLaneWood, template, span,
     makeBall(options = {}) { return createBowlingBall(GFX, { radius: BALL.r, widthSegments: 256, heightSegments: 192, colors: ballPalette, design: ballDesign, ...options }); },
     setPinFinish({ palette, design }) { if (palette) template.setColors(palette); if (design) template.setDesign(design); },
   };

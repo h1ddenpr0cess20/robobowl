@@ -15,10 +15,12 @@ export function createGame(GFX, ctx) {
     gutter: false, announced: new Set(), over: false, fresh: [], pending: null,
   };
   ctx.game = game;
-  game.throw.angle = aimAngle(game.throw.x, 0.075, game.throw.hook, game.throw.speed);
+  // The starting aim is a fair ball but not the pocket: finding the pocket is the game.
+  game.throw.angle = aimAngle(game.throw.x, 0.2, game.throw.hook, game.throw.speed);
   const paper = new GFX.PlaneGeometry(0.1, 0.06);
   const papers = CONFETTI.map((c) => new GFX.MeshBasicMaterial({ color: new GFX.Color(c), side: GFX.DoubleSide }));
 
+  /** Puts the sliders and the throw button in step with the throw and with whether you may aim (called as a panel opens or closes, and as the phase changes). */
   game.sync = () => ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over);
 
   game.autoAim = () => {
@@ -26,29 +28,41 @@ export function createGame(GFX, ctx) {
     const th = game.throw;
     const left = SPOTS.filter((_, i) => game.standing[i]);
     const target = left.length === 10 ? 0.075 : left.reduce((s, p) => s + p.x, 0) / left.length;
-    // The assist is good, not perfect: it lands within a few centimetres of the pocket, so a strike is still earned.
-    const miss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.045;
+    // The assist is a help, not a strike button: it lands within a hand's width of the target, a strike about one time in three.
+    const miss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.085;
     th.angle = clamp(aimAngle(th.x, target + miss, th.hook, th.speed), ...THROW_LIMITS.angle);
     game.sync();
   };
 
-  game.prepareBall = () => {
-    const { player, myBall, director } = ctx;
+  /** You are set: the robot is on its mark, the ball in hand. */
+  function ready() {
     game.phase = 'aim';
-    game.gutter = false;
-    director.mode = 'aim';
-    director.pinsCam = false;
-    player.reset(game.throw.x - player.releaseDx);
-    myBall.group.visible = true;
-    game.autoAim();
+    ctx.myBall.group.visible = true;
     game.sync();
+  }
+
+  /** The first ball of a game: straight onto the mark. */
+  game.prepareBall = () => {
+    game.gutter = false;
+    ctx.director.mode = 'aim';
+    ctx.director.pinsCam = false;
+    ctx.player.reset(game.throw.x - ctx.player.releaseDx);
+    ready();
   };
+
+  /** After a ball: the robot walks back to its mark while the pins are swept and set. */
+  function walkBack() {
+    game.gutter = false;
+    game.walked = false;
+    ctx.director.mode = 'aim';
+    ctx.director.pinsCam = false;
+    ctx.player.returnTo(game.throw.x - ctx.player.releaseDx, () => { game.walked = true; });
+  }
 
   game.newGame = () => {
     game.rolls = []; game.over = false; game.fresh = [];
     game.standing = Array(10).fill(true);
     ctx.runner.rack(game.standing, true);
-    ctx.player.reset(0);
     game.prepareBall();
     ctx.ui.setScore(game.rolls, position(game.rolls));
   };
@@ -63,7 +77,9 @@ export function createGame(GFX, ctx) {
     player.setOffset(th.x - player.releaseDx);
     game.sync();
     player.bowl(scene, (at) => {
-      runner.launch({ x: th.x, z: at[2], y: at[1], angle: th.angle, speed: th.speed, hook: th.hook }, myBall.group);
+      // No hand lets go the same twice: a few millimeters and a hair of angle.
+      const noise = () => Math.random() + Math.random() + Math.random() - 1.5;
+      runner.launch({ x: th.x + noise() * 0.008, z: at[2], y: at[1], angle: th.angle + noise() * 0.0008, speed: th.speed * (1 + noise() * 0.02), hook: th.hook }, myBall.group);
       game.phase = 'roll';
       director.mode = 'roll';
       sfx.land(0.1);
@@ -82,6 +98,7 @@ export function createGame(GFX, ctx) {
     const pos = position(game.rolls);
     ui.setScore(game.rolls, pos);
     game.phase = 'react'; game.t = 0; director.mode = 'react';
+    director.cut(); // a cut, not a pan: the reaction is seen from its first move
     player.react(strike ? 'dance' : spare ? 'cheer' : down === 0 ? 'shrug' : 'bow', player.dance);
     if (strike) {
       ui.banner('STRIKE!', 'gold'); sfx.strike(); rigs.celebrate(1); stage.shake = 0.08;
@@ -124,15 +141,18 @@ export function createGame(GFX, ctx) {
       sfx.roll(0);
       const long = game.pending?.strike ? 3.6 : 2.2;
       if (game.t > long - 0.9 && runner.state === 'settled') { runner.startSweep(); sfx.sweep(0.7); }
-      if (game.t > long) { game.phase = 'sweep'; game.t = 0; }
+      if (game.t > long) {
+        game.phase = 'sweep'; game.t = 0;
+        if (!position(game.rolls).over) walkBack();
+      }
     } else if (game.phase === 'sweep') {
       if (runner.state === 'settled') runner.startSweep();
-      if (runner.state === 'idle' && game.t > 0.2) {
-        const pos = position(game.rolls);
-        if (pos.over) { game.phase = 'over'; finish(); return; }
+      const pos = position(game.rolls);
+      if (pos.over) { if (runner.state === 'idle' && game.t > 0.2) { game.phase = 'over'; finish(); } return; }
+      if (runner.state === 'idle' && game.walked && game.t > 0.2) {
         game.standing = pos.standing === 10 ? Array(10).fill(true) : runner.standingNow();
         runner.rack(game.standing, pos.standing === 10);
-        game.prepareBall();
+        ready();
       }
     }
   };

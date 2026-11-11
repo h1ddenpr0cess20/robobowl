@@ -29,13 +29,10 @@ export function createDirector(GFX, stage, ctx) {
           want.rate = 2.8;
         }
         break;
-      case 'react':
-        // The pins first, then round to the robot in front.
-        if (game.t < 1.1) { want.pos.set(me.x + 0.6, 1.2, -11); want.look.set(me.x, 0.25, -18.3); want.rate = 1.8; } else {
-          want.pos.set(px + 1.2, 1.5, 5.4);
-          want.look.set(px, 0.85, 0.4);
-          want.rate = 1.8;
-        }
+      case 'react': // the robot's own, from the front: the pins have stopped by now, and the dance starts as the shot does
+        want.pos.set(px + 1.2, 1.5, 5.4);
+        want.look.set(px, 0.85, 0.4);
+        want.rate = 1.8;
         break;
       default: // aim: behind the robot's shoulder, the lane running away
         want.pos.set(px * 0.55 + 1.5, 2.1, pz + 4.6);

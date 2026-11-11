@@ -10,7 +10,7 @@ export function createInput(ctx, actions) {
     const { ui } = ctx;
     if (k === 'escape' && ui.modalOpen) { ui.close(); return; }
     if (k === 'm') { actions.mute(); return; }
-    if (k === 'l') { ui.modalOpen ? ui.close() : ui.locker(); return; }
+    if (k === 'l') { ui.menu.toggle('locker'); return; }
     if (ui.modalOpen) return;
     if ((k === ' ' || k === 'enter') && !e.repeat) { e.preventDefault(); actions.throwBall(); return; }
     if (k === 't') { actions.autoAim(); return; }

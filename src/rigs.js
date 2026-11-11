@@ -5,11 +5,12 @@
  */
 import { createLightshow } from 'madness-engine/scenery/lightshow';
 import { LANE } from './lane.js';
-import { LANES, PITCH } from './world.js';
+import { HALL } from './world.js';
 
-export const TEMPO = 120;
+import { TEMPO } from './util.js';
+export { TEMPO };
 const END = LANE.deckEnd + 0.4;
-const W = (LANES * PITCH) / 2 + 2.4; // the walls' side of the alley
+const W = HALL - 0.35; // the walls' side of the alley: the stands stand against the walls
 
 const PALETTES = {
   party: ['#ff2d95', '#2de2ff', '#a23aff'],
@@ -17,35 +18,28 @@ const PALETTES = {
   cosmic: ['#39ff88', '#2de2ff', '#ff2d95', '#ffe14a'],
 };
 
-/** Par cans on stands down both sides, throwing a wash across the lanes. */
-const pars = (colors, program = 'chase', every = 2, zs = [-1.5, -6.5, -11.5, -16.5], height = 2.9) => zs.flatMap((z, i) => [-1, 1].map((s) => ({
-  kind: 'par', x: s * W, z, height, aim: [-s * W * 0.78, 0], colors, program, every, shift: i * 0.5 + (s > 0 ? 1 : 0), reach: 11, angle: 0.34,
+/** Par cans on stands against both walls, throwing a wash across the lanes. */
+const pars = (colors, program = 'chase', every = 2, zs = [-5, -13], height = 3.2) => zs.flatMap((z, i) => [-1, 1].map((s) => ({
+  kind: 'par', x: s * W, z, height, aim: [-s * W * 0.7, 0], colors, program, every, shift: i * 0.5 + (s > 0 ? 1 : 0), reach: 11, angle: 0.36,
 })));
 
+// One mirror ball, over the middle of the alley.
+const balls = [{ kind: 'ball', x: 0, z: -7, height: 4.4 }];
+const strobes = [-6, 0, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i }));
+const lasers = [-6.5, 0, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a', '#a23aff'][i], beams: 6, radius: 8, shift: i * 1.3 }));
+const heads = [-1, 1].flatMap((s) => [-9].map((z, i) => ({ kind: 'spot', x: s * W, z, height: 3.4, aim: [-s * W * 0.7, 0], radius: 2.8, colors: PALETTES.cosmic, shift: i + (s > 0 ? 2 : 0), reach: 11 })));
+
 const RIGS = {
+  // The default: a mirror ball over the lanes and a chase of colored PAR cans.
+  disco: [...balls, ...pars(PALETTES.party, 'pulse', 1)],
+  par: [...pars(PALETTES.party, 'chase', 2)],
   house: [
-    ...[-1, 1].flatMap((s) => [-3, -10, -17].map((z) => ({ kind: 'bulb', x: s * (W - 0.6), z, height: 3.2 }))),
+    ...[-1, 1].flatMap((s) => [-3, -10, -17].map((z) => ({ kind: 'bulb', x: s * (W - 0.6), z }))),
     ...pars(PALETTES.warm, 'static', 4, [-6.5, -14], 3.4),
   ],
-  par: pars(PALETTES.party, 'chase', 2),
-  disco: [
-    { kind: 'ball', x: 0, z: -12.5, height: 5.2 },
-    ...pars(PALETTES.party, 'pulse', 1, [-3, -9, -15]),
-  ],
-  strobe: [
-    ...[-6, -2, 2, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i })),
-    ...pars(PALETTES.party, 'pulse', 1, [-3, -9, -15]),
-  ],
-  laser: [
-    ...[-6.5, -2.2, 2.2, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a'][i], beams: 6, radius: 8, shift: i * 1.3 })),
-    ...[-1, 1].flatMap((s) => [-5, -12].map((z, i) => ({ kind: 'spot', x: s * W, z, height: 3.4, aim: [-s * W * 0.7, 0], radius: 2.8, colors: PALETTES.cosmic, shift: i + (s > 0 ? 2 : 0), reach: 11 }))),
-  ],
-  cosmic: [
-    { kind: 'ball', x: 0, z: -12.5, height: 5.2 },
-    ...[-6, -2, 2, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i })),
-    ...[-6.5, -2.2, 2.2, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a'][i], beams: 6, radius: 8, shift: i * 1.3 })),
-    ...pars(PALETTES.cosmic, 'rainbow', 8),
-  ],
+  strobe: [...strobes, ...pars(PALETTES.party, 'pulse', 1)],
+  laser: [...lasers, ...heads],
+  cosmic: [...balls, ...strobes, ...lasers, ...heads, ...pars(PALETTES.cosmic, 'rainbow', 8)],
 };
 export const RIG_IDS = Object.keys(RIGS);
 
