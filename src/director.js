@@ -38,8 +38,8 @@ export function createDirector(GFX, stage, ctx) {
         }
         break;
       default: // aim: behind the robot's shoulder, the lane running away
-        want.pos.set(px * 0.55 + 1.5, 1.95, pz + 4.4);
-        want.look.set(px * 0.35, 0.85, -3.5);
+        want.pos.set(px * 0.55 + 1.5, 2.1, pz + 4.6);
+        want.look.set(px * 0.35, 0.2, -3.0);
         want.rate = 2.6;
     }
   }
