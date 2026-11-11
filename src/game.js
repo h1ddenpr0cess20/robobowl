@@ -32,23 +32,36 @@ export function createGame(GFX, ctx) {
     game.sync();
   };
 
-  game.prepareBall = () => {
-    const { player, myBall, director } = ctx;
+  /** You are set: the robot is on its mark, the ball in hand. */
+  function ready() {
     game.phase = 'aim';
-    game.gutter = false;
-    director.mode = 'aim';
-    director.pinsCam = false;
-    player.reset(game.throw.x - player.releaseDx);
-    myBall.group.visible = true;
+    ctx.myBall.group.visible = true;
     game.autoAim();
     game.sync();
+  }
+
+  /** The first ball of a game: straight onto the mark. */
+  game.prepareBall = () => {
+    game.gutter = false;
+    ctx.director.mode = 'aim';
+    ctx.director.pinsCam = false;
+    ctx.player.reset(game.throw.x - ctx.player.releaseDx);
+    ready();
   };
+
+  /** After a ball: the robot walks back to its mark while the pins are swept and set. */
+  function walkBack() {
+    game.gutter = false;
+    game.walked = false;
+    ctx.director.mode = 'aim';
+    ctx.director.pinsCam = false;
+    ctx.player.returnTo(game.throw.x - ctx.player.releaseDx, () => { game.walked = true; });
+  }
 
   game.newGame = () => {
     game.rolls = []; game.over = false; game.fresh = [];
     game.standing = Array(10).fill(true);
     ctx.runner.rack(game.standing, true);
-    ctx.player.reset(0);
     game.prepareBall();
     ctx.ui.setScore(game.rolls, position(game.rolls));
   };
@@ -124,15 +137,18 @@ export function createGame(GFX, ctx) {
       sfx.roll(0);
       const long = game.pending?.strike ? 3.6 : 2.2;
       if (game.t > long - 0.9 && runner.state === 'settled') { runner.startSweep(); sfx.sweep(0.7); }
-      if (game.t > long) { game.phase = 'sweep'; game.t = 0; }
+      if (game.t > long) {
+        game.phase = 'sweep'; game.t = 0;
+        if (!position(game.rolls).over) walkBack();
+      }
     } else if (game.phase === 'sweep') {
       if (runner.state === 'settled') runner.startSweep();
-      if (runner.state === 'idle' && game.t > 0.2) {
-        const pos = position(game.rolls);
-        if (pos.over) { game.phase = 'over'; finish(); return; }
+      const pos = position(game.rolls);
+      if (pos.over) { if (runner.state === 'idle' && game.t > 0.2) { game.phase = 'over'; finish(); } return; }
+      if (runner.state === 'idle' && game.walked && game.t > 0.2) {
         game.standing = pos.standing === 10 ? Array(10).fill(true) : runner.standingNow();
         runner.rack(game.standing, pos.standing === 10);
-        game.prepareBall();
+        ready();
       }
     }
   };

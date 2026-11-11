@@ -51,6 +51,7 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
         for (const [i, t] of [...runner.drops]) {
           const left = t - dt;
           const g = lane.pins[i];
+          if (left > 0) runner.drops.set(i, left);
           if (left <= 0) { runner.drops.delete(i); g.position.y = 0; if (onEvent) onEvent({ type: 'rack', at: [lane.x + SPOTS[i].x, SPOTS[i].z] }); }
           else { g.position.y = Math.max(0, left - 0.1) * 1.2; }
           if (left > 0) g.visible = true;

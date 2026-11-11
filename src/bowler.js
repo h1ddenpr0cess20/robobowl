@@ -177,15 +177,69 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       else if (c.kind === 'cheer') bot.pose({ clip: 'win', t: c.t, time: t });
       else if (c.kind === 'bow') bot.pose({ clip: 'bow', t: Math.min(c.t / 1.6, 1), time: t, bow: 'rei' });
       else bot.pose({ clip: 'talk', time: t, talk: 0.6, think: 0.8, listen: 0 });
+    } else if (me.state === 'return' || me.state === 'turn') {
+      walkBack(dt, t);
     } else {
       bot.pose({ clip: 'idle', t, time: t });
     }
   }
 
-  /** Walk back to the start of the approach (for the next ball). */
+  const WALK_SPEED = 1.4; // m/s, at the walk clip's own cadence
+  const turnToward = (yaw, dt, rate = 7) => {
+    let d = yaw - me.face;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    me.face += d * Math.min(1, dt * rate);
+    group.rotation.y = me.face;
+    return Math.abs(d);
+  };
+  function walkBack(dt, t) {
+    const { x, z } = me.target;
+    const dx = x - group.position.x, dz = z - group.position.z, dist = Math.hypot(dx, dz);
+    if (me.state === 'return') {
+      if (dist > 0.05) {
+        const step = Math.min(dist, WALK_SPEED * dt);
+        group.position.x += (dx / dist) * step;
+        group.position.z += (dz / dist) * step;
+        turnToward(Math.atan2(dx, dz), dt);
+        me.walkT += dt;
+        bot.pose({ clip: 'walk', t: me.walkT, time: t, speed: 1 });
+        return;
+      }
+      me.state = 'turn';
+    }
+    // There: turn to face the pins, and pick the ball up.
+    const left = turnToward(Math.PI, dt, 6);
+    bot.pose({ clip: 'idle', t, time: t });
+    if (left < 0.04) {
+      me.face = Math.PI;
+      group.rotation.y = Math.PI;
+      me.ball.group.visible = true;
+      take();
+      me.state = 'ready';
+      const done = me.onReady;
+      me.onReady = null;
+      done?.();
+    }
+  }
+
+  /** Straight back on the mark, with no walk: for the first ball of a game. */
   function reset(offset = me.offset) {
     me.celebrate = null;
     stand(offset);
+  }
+
+  /**
+   * Walks back to the start of the approach at `offset` across the lane, turns to face the pins and takes up the ball:
+   * what a bowler does after a throw. `onReady` is called when it is set.
+   */
+  function returnTo(offset, onReady = null) {
+    me.celebrate = null;
+    me.offset = offset;
+    me.target = { x: me.laneX + offset, z: me.z0 };
+    me.state = 'return';
+    me.onReady = onReady;
+    me.walkT = 0;
+    fx.T = -1;
   }
 
   /** Poses the delivery at the release, to learn where the hand is then (and set the robot's last step to put it on the foul line). */
@@ -206,7 +260,7 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
     fx.T = -1;
   }
 
-  Object.assign(me, { measure, update, bowl, react, stand, reset, take, ballAtHand, track, setOffset(o) { me.offset = o; group.position.x = me.laneX + o; } });
+  Object.assign(me, { measure, update, bowl, react, stand, reset, returnTo, take, ballAtHand, track, setOffset(o) { me.offset = o; group.position.x = me.laneX + o; } });
   me.fx = fx;
   measure();
   stand(0);

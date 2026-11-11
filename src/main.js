@@ -37,8 +37,8 @@ const stage = await createStage(document.getElementById('game'), {
   room: paintRoom({ colors: ['#ff2d95', '#2de2ff', '#a23aff', '#ffb34a'], strips: true }),
   fixtures: 5, label: 'robobowl', lens: { distance: 1, fov: 46 }, pixelRatio: params.has('lowres') ? 1 : 1.75, shadowSize: params.has('lowres') ? 1024 : 2048,
   lights: {
-    hemisphere: { sky: '#7a68c0', ground: '#241a3a', intensity: 0.85 },
-    key: { color: '#ffe7d2', intensity: 1.35, from: new GFX.Vector3(-0.2, 1, 0.45).normalize() },
+    hemisphere: { sky: '#6a5cb0', ground: '#1c1430', intensity: 0.5 },
+    key: { color: '#ffe7d2', intensity: 0.95, from: new GFX.Vector3(-0.2, 1, 0.45).normalize() },
     fill: null,
   },
 });
@@ -137,8 +137,8 @@ ctx.ui.setBadge(0);
 save.markSeen();
 
 // The others arrive a few at a time, so you can play while they are built (`?npcs=0` for none).
-const wanted = params.has('npcs') ? parseInt(params.get('npcs'), 10) : 6;
-const order = [CENTER - 1, CENTER + 1, CENTER - 2, CENTER + 2, CENTER - 3, CENTER + 3].slice(0, wanted);
+const wanted = params.has('npcs') ? parseInt(params.get('npcs'), 10) : 3;
+const order = [CENTER - 1, CENTER + 2, CENTER - 3, CENTER + 1].slice(0, wanted);
 let next = 0;
 const timer = setInterval(() => {
   if (next >= order.length) { clearInterval(timer); return; }

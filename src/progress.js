@@ -107,9 +107,9 @@ export const DANCE_LIST = [
 ];
 /** The light rigs: what hangs over the lanes (see rigs.js). */
 export const RIGS = [
-  { id: 'house', name: 'House lights', blurb: 'Warm bulbs and a pair of PAR cans', req: free },
-  { id: 'par', name: 'PAR wash', blurb: 'Colour-changing PAR cans down the lane', req: at('games', 1) },
-  { id: 'disco', name: 'Disco', blurb: 'A mirror ball over the pins and a wash of colour', req: at('games', 2) },
+  { id: 'disco', name: 'Disco', blurb: 'Mirror balls over the lanes and a chase of coloured PAR cans', req: free },
+  { id: 'par', name: 'PAR wash', blurb: 'Coloured PAR cans down every lane, fading round the colour wheel', req: free },
+  { id: 'house', name: 'House lights', blurb: 'Warm bulbs and a pair of PAR cans', req: at('games', 1) },
   { id: 'strobe', name: 'Strobe night', blurb: 'PAR cans and strobes that pop on the beat', req: at('strikes', 15) },
   { id: 'laser', name: 'Laser show', blurb: 'Sweeping lasers and moving heads', req: at('strikes', 30) },
   { id: 'cosmic', name: 'Full cosmic', blurb: 'Everything at once', req: at('turkeys', 3) },
@@ -135,7 +135,7 @@ export const SECTIONS = [
 
 export const DEFAULT_LOADOUT = Object.freeze({
   build: 'standard', shell: 'resin', resin: 'white', metal: 'steel', wood: 'pine', trim: 'black', frame: 'titanium', accent: '#39d0ff',
-  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'maple', rig: 'house',
+  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'maple', rig: 'disco',
 });
 /** Which section "Shell" picks: resin, metal or wood (its choice is in the locker's shell tabs). */
 export const SHELL_KINDS = ['resin', 'metal', 'wood'];
