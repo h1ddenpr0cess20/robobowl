@@ -32,8 +32,8 @@ export function createDirector(GFX, stage, ctx) {
       case 'react':
         // The pins first, then round to the robot in front.
         if (game.t < 1.1) { want.pos.set(me.x + 0.6, 1.2, -11); want.look.set(me.x, 0.25, -18.3); want.rate = 1.8; } else {
-          want.pos.set(px + 0.9, 1.3, 3.5);
-          want.look.set(px, 1.0, 0.4);
+          want.pos.set(px + 1.2, 1.5, 5.4);
+          want.look.set(px, 0.85, 0.4);
           want.rate = 1.8;
         }
         break;

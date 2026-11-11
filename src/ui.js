@@ -164,7 +164,7 @@ export function createUI(root, { save, handlers }) {
 
     // ——— game over
     gameOver({ rolls, score, best, fresh, perfect }) {
-      const list = fresh.length ? el('div', { class: 'newlist' }, el('h3', {}, 'New in the locker'), fresh.map((n) => el('div', { class: 'newitem' }, n))) : null;
+      const list = fresh.length ? el('div', { class: 'newlist' }, el('h3', {}, 'New in the locker'), fresh.slice(0, 8).map((n) => el('div', { class: 'newitem' }, n)), fresh.length > 8 ? el('div', { class: 'newitem' }, `…and ${fresh.length - 8} more`) : null) : null;
       modal.replaceChildren(el('div', { class: 'panel small over' },
         el('h2', {}, perfect ? 'PERFECT GAME!' : 'Game over'), el('div', { class: 'bigscore' }, score),
         el('p', {}, score >= best ? 'A new personal best.' : `Best: ${best}`), list,

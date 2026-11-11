@@ -26,7 +26,9 @@ export function createGame(GFX, ctx) {
     const th = game.throw;
     const left = SPOTS.filter((_, i) => game.standing[i]);
     const target = left.length === 10 ? 0.075 : left.reduce((s, p) => s + p.x, 0) / left.length;
-    th.angle = clamp(aimAngle(th.x, target, th.hook, th.speed), ...THROW_LIMITS.angle);
+    // The assist is good, not perfect: it lands within a few centimetres of the pocket, so a strike is still earned.
+    const miss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.045;
+    th.angle = clamp(aimAngle(th.x, target + miss, th.hook, th.speed), ...THROW_LIMITS.angle);
     game.sync();
   };
 
