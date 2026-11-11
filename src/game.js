@@ -98,6 +98,7 @@ export function createGame(GFX, ctx) {
     const pos = position(game.rolls);
     ui.setScore(game.rolls, pos);
     game.phase = 'react'; game.t = 0; director.mode = 'react';
+    director.cut(); // a cut, not a pan: the reaction is seen from its first move
     player.react(strike ? 'dance' : spare ? 'cheer' : down === 0 ? 'shrug' : 'bow', player.dance);
     if (strike) {
       ui.banner('STRIKE!', 'gold'); sfx.strike(); rigs.celebrate(1); stage.shake = 0.08;
