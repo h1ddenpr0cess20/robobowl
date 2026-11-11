@@ -35,7 +35,7 @@ document.body.append(loading);
 
 const stage = await createStage(document.getElementById('game'), {
   room: paintRoom({ colors: ['#ff2d95', '#2de2ff', '#a23aff', '#ffb34a'], strips: true }),
-  fixtures: 5, label: 'robobowl', lens: { distance: 1, fov: 46 }, pixelRatio: 1.75,
+  fixtures: 5, label: 'robobowl', lens: { distance: 1, fov: 46 }, pixelRatio: params.has('lowres') ? 1 : 1.75, shadowSize: params.has('lowres') ? 1024 : 2048,
   lights: {
     hemisphere: { sky: '#7a68c0', ground: '#241a3a', intensity: 0.85 },
     key: { color: '#ffe7d2', intensity: 1.35, from: new GFX.Vector3(-0.2, 1, 0.45).normalize() },
@@ -110,7 +110,7 @@ const input = createInput(ctx, { throwBall: game.throwBall, autoAim: game.autoAi
 // ——— the loop
 const npcs = [];
 let time = 0, started = false;
-stage.run((dt) => {
+function tick(dt) {
   time += dt;
   input.poll(dt);
   const beat = music.beat() ?? time * (TEMPO / 60);
@@ -125,7 +125,8 @@ stage.run((dt) => {
   ctx.effects.update(dt);
   stage.shake = Math.max(0, stage.shake - dt * 0.12);
   if (!started) { started = true; loading.classList.add('gone'); setTimeout(() => loading.remove(), 800); }
-});
+}
+const stopLoop = stage.run(tick);
 
 applyLoadout(ctx);
 game.prepareBall();
@@ -146,4 +147,10 @@ const timer = setInterval(() => {
 }, 700);
 
 /** For the console and for tests. */
-globalThis.robobowl = { ctx, game, npcs };
+globalThis.robobowl = {
+  ctx, game, npcs, tick,
+  /** Stops the render loop so a test can step time itself with `advance`. */
+  stop: stopLoop,
+  advance(seconds, dt = 1 / 60) { for (let t = 0; t < seconds; t += dt) tick(dt); },
+  draw() { stage.look(); stage.render(); },
+};

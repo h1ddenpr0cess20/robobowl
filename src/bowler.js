@@ -50,6 +50,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
     dance: 'disco', moveClip: null, celebrate: null,
     release: null, onRelease: null, onDone: null,
     start: { arm: [0, 0, 0], fore: [0, 0, 0] }, drops: null,
+    /** The release pose's two numbers: the arm's swing (x) and the lean of the trunk, in radians. */
+    tune: { arm: -1.2, lean: 1.1, c: 0.95, knee: 1.7, rear: 0.8 },
   };
   const fx = { T: -1, w: 0 };
   const rest = bot.skeleton.pivots[bot.skeleton.index.get('handR')];
@@ -62,11 +64,11 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       if (T < 0) return;
       const R = (n) => k.bone(n).rot;
       const set = (n, v) => { const r = R(n); for (let i = 0; i < 3; i++) r[i] = v[i]; };
-      const arm = track(T, [[0, me.start.arm[0]], [0.5, -0.75], [1.04, 1.28], [1.34, -0.08], [1.8, -2.35], [2.9, -2.35]]);
+      const arm = track(T, [[0, me.start.arm[0]], [0.5, -0.75], [1.04, 1.28], [1.34, me.tune.arm], [1.8, -2.35], [2.9, -2.35]]);
       const armZ = track(T, [[0, me.start.arm[2]], [0.5, -0.1], [1.04, -0.12], [1.34, -0.06], [1.8, -0.2], [2.9, -0.2]]);
-      const fore = track(T, [[0, me.start.fore[0]], [0.5, -0.5], [1.04, -0.12], [1.34, -0.05], [1.8, -0.9], [2.9, -0.9]]);
-      const lean = track(T, [[0, 0], [0.5, 0.12], [1.04, 0.38], [1.34, 0.72], [1.9, 0.3], [2.9, 0.08]]);
-      const lunge = track(T, [[0, 0], [0.85, 0.2], [1.34, 1], [2.3, 1], [2.9, 0.4]]);
+      const fore = track(T, [[0, me.start.fore[0]], [0.5, -0.5], [1.04, -0.12], [1.34, 0.0], [1.8, -0.9], [2.9, -0.9]]);
+      const lean = track(T, [[0, 0], [0.5, 0.12], [1.04, 0.5], [1.34, me.tune.lean], [1.9, 0.3], [2.9, 0.08]]);
+      const lunge = track(T, [[0, 0], [0.5, 0.3], [0.95, 1], [2.3, 1], [2.9, 0.4]]);
       set('armR', [arm, mix(me.start.arm[1], 0, smooth(T / 0.5)), armZ]);
       set('foreR', [fore, 0, 0]);
       // The off hand out for balance, then up with the follow-through.
@@ -74,8 +76,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       set('armL', [track(T, [[0, 0], [1.34, 0.2], [2.9, -0.4]]), 0, balance]);
       set('foreL', [-0.25, 0, 0]);
       // Down into the lunge: the lead (left) leg forward and bent, the right trailing behind.
-      leg(k, 'L', { c: 0.62, knee: 0.95, out: 0.04 }, lunge);
-      leg(k, 'R', { c: -0.52, knee: 0.25, out: 0.04 }, lunge);
+      leg(k, 'L', { c: me.tune.c, knee: me.tune.knee, out: 0.04 }, lunge);
+      leg(k, 'R', { c: -me.tune.c * 0.8, knee: me.tune.rear, out: 0.04 }, lunge);
       k.turn('hips', 0, 0.12 * lunge, 0);
       k.turn('spine', lean * 0.55, 0.1 * lunge, 0);
       k.turn('chest', lean * 0.45, 0.1 * lunge, 0);
@@ -147,7 +149,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       fx.T = T;
       const u = smooth(T / DELIVERY.approach);
       group.position.z = mix(me.z0, me.zEnd, u);
-      bot.pose({ clip: 'walk', t: T, time: t, speed: 0.55 * (1 - 0.75 * smooth((T - 0.7) / 0.6)) });
+      // Walking in, then standing in the lunge: the pose at the release is the same every time.
+      if (T < 0.95) bot.pose({ clip: 'walk', t: T, time: t, speed: 0.55 }); else bot.pose({ clip: 'idle', t: 0, time: 0 });
       const at = ballAtHand();
       if (!me.released) {
         ball.group.position.set(...at);
@@ -187,18 +190,23 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
 
   /** Poses the delivery at the release, to learn where the hand is then (and set the robot's last step to put it on the foul line). */
   function measure() {
+    me.zEnd = zEnd;
     group.position.set(me.laneX, 0, me.zEnd);
     group.rotation.y = Math.PI;
     fx.T = DELIVERY.release;
-    bot.pose({ clip: 'walk', t: DELIVERY.release, time: 0, speed: 0.1 });
+    // (The hand is free at the release: with the ball held the arm would be put where it carries it.)
+    const wasHeld = held;
+    if (held) { bot.release('R'); held = false; }
+    bot.pose({ clip: 'idle', t: 0, time: 0 });
     const at = ballAtHand();
+    if (wasHeld) { bot.hold(ball, { how: 'bowl' }); held = true; }
     me.zEnd += -0.04 - at[2];
     me.releaseDx = at[0] - me.laneX;
     me.releaseY = at[1];
     fx.T = -1;
   }
 
-  Object.assign(me, { update, bowl, react, stand, reset, take, ballAtHand, track, setOffset(o) { me.offset = o; group.position.x = me.laneX + o; } });
+  Object.assign(me, { measure, update, bowl, react, stand, reset, take, ballAtHand, track, setOffset(o) { me.offset = o; group.position.x = me.laneX + o; } });
   me.fx = fx;
   measure();
   stand(0);

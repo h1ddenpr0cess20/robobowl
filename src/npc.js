@@ -42,7 +42,7 @@ export function createNpc(GFX, scene, alley, lane, sfx, rig, { onEvent } = {}) {
     bowler.reset(throwOf.x - bowler.releaseDx);
     npc.state = 'swing';
     bowler.bowl(scene, (at) => {
-      const t = { ...npc.throwOf, x: at[0] - lane.x, z: at[2], y: at[1] };
+      const t = { ...npc.throwOf, z: at[2], y: at[1] };
       runner.launch(t, ball.group);
       sfx.rack?.(0);
       npc.state = 'roll';

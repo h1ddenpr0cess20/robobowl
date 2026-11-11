@@ -57,9 +57,11 @@ export function createGame(GFX, ctx) {
     game.phase = 'deliver';
     director.mode = 'deliver';
     const th = { ...game.throw };
+    // However fast it was pressed, the ball is let go from where you set it.
+    player.setOffset(th.x - player.releaseDx);
     game.sync();
     player.bowl(scene, (at) => {
-      runner.launch({ x: at[0] - me.x, z: at[2], y: at[1], angle: th.angle, speed: th.speed, hook: th.hook }, myBall.group);
+      runner.launch({ x: th.x, z: at[2], y: at[1], angle: th.angle, speed: th.speed, hook: th.hook }, myBall.group);
       game.phase = 'roll';
       director.mode = 'roll';
       sfx.land(0.1);
