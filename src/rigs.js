@@ -5,12 +5,14 @@
  */
 import { createLightshow } from 'madness-engine/scenery/lightshow';
 import { LANE } from './lane.js';
-import { HALL } from './world.js';
+import { HALL, PITCH } from './world.js';
 
 import { TEMPO } from './util.js';
 export { TEMPO };
 const END = LANE.deckEnd + 0.4;
-const W = HALL - 0.35; // the walls' side of the alley: the stands stand against the walls
+const W = HALL; // the wall's side of the alley: its outer rail
+/** The middle of the rail between lane `k` and the next (k = -1 is the outer rail on the left): the only place a post can stand without being in a lane. */
+const rail = (k) => (k + 0.5) * PITCH;
 
 const PALETTES = {
   party: ['#ff2d95', '#2de2ff', '#a23aff'],
@@ -25,8 +27,8 @@ const pars = (colors, program = 'chase', every = 2, zs = [-5, -13], height = 3.2
 
 // One mirror ball, over the middle of the alley.
 const balls = [{ kind: 'ball', x: 0, z: -7, height: 4.4 }];
-const strobes = [-6, 0, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i }));
-const lasers = [-6.5, 0, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a', '#a23aff'][i], beams: 6, radius: 8, shift: i * 1.3 }));
+const strobes = [-3, -1, 0, 2].map((k) => rail(k)).map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i }));
+const lasers = [-4, -2, 1, 3].map((k) => rail(k)).map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a', '#a23aff'][i], beams: 6, radius: 8, shift: i * 1.3 }));
 const heads = [-1, 1].flatMap((s) => [-9].map((z, i) => ({ kind: 'spot', x: s * W, z, height: 3.4, aim: [-s * W * 0.7, 0], radius: 2.8, colors: PALETTES.cosmic, shift: i + (s > 0 ? 2 : 0), reach: 11 })));
 
 const RIGS = {
@@ -34,7 +36,7 @@ const RIGS = {
   disco: [...balls, ...pars(PALETTES.party, 'pulse', 1)],
   par: [...pars(PALETTES.party, 'chase', 2)],
   house: [
-    ...[-1, 1].flatMap((s) => [-3, -10, -17].map((z) => ({ kind: 'bulb', x: s * (W - 0.6), z }))),
+    ...[-1, 1].flatMap((s) => [-3, -10, -17].map((z) => ({ kind: 'bulb', x: s * W, z }))),
     ...pars(PALETTES.warm, 'static', 4, [-6.5, -14], 3.4),
   ],
   strobe: [...strobes, ...pars(PALETTES.party, 'pulse', 1)],
