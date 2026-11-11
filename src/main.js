@@ -112,7 +112,9 @@ function tick(dt) {
   guide.update(save.data.settings.guide && game.phase === 'aim' && !ctx.ui.modalOpen ? game.throw : null);
   const { cam } = ctx.director;
   hearing.listen();
-  hearing.rolls([ctx.runner, ...npcs.map((n) => n.runner)]);
+  const runners = [ctx.runner, ...npcs.map((n) => n.runner)];
+  hearing.rolls(runners);
+  hearing.piles(runners);
   ctx.rigs.update({ time, beat: beat * (ctx.rigs.boost > 0.05 ? 2 : 1), focus: [cam.look.x, 0.5, cam.look.z], flashing: save.data.settings.flashing });
   for (const n of npcs) n.update(dt, time, beat);
   ctx.effects.update(dt);

@@ -7,9 +7,21 @@
 const ROBOT_REF = { step: 2.6, servo: 1.8, swing: 2.4, slide: 2.6, release: 2.4, pickup: 3 };
 const DECK = -18.6; // the pin deck, for the machinery
 
+/** How much the pins are doing: those toppling count most, those sliding or flying by how fast; those down in the pit do not. */
+export function pinActivity(pins) {
+  let a = 0;
+  for (const p of pins) {
+    if (p.state === 'pit' && p.y < -0.3) continue;
+    if (p.state === 'fall') a += 2;
+    else if (p.state === 'down' || p.state === 'pit') { const v = Math.hypot(p.vx, p.vz); if (v > 0.05) a += Math.min(3, v); }
+    if (p.y > 0.01) a += 1;
+  }
+  return a;
+}
+
 export function createHearing(ctx) {
   const { sfx, me } = ctx;
-  const voices = new Map();
+  const voices = new Map(), piles = new Map();
 
   const hearing = {
     /** Once a frame: the listener is the camera. */
@@ -41,6 +53,16 @@ export function createHearing(ctx) {
         let voice = voices.get(r.lane.index);
         if (!voice) { if (!rolling) continue; voice = sfx.rollVoice(); voices.set(r.lane.index, voice); }
         voice.set(rolling ? { speed: Math.hypot(b.vx, b.vz), at: [r.lane.x + b.x, b.y, b.z], gutter: b.gutter } : null);
+      }
+    },
+
+    /** The roar of the pins on every lane that has any going over: how much is going on, and where. */
+    piles(runners) {
+      for (const r of runners) {
+        const a = pinActivity(r.roll && r.state === 'rolling' ? r.roll.pins : r.pins);
+        let voice = piles.get(r.lane.index);
+        if (!voice) { if (a < 0.5) continue; voice = sfx.pileVoice(); piles.set(r.lane.index, voice); }
+        voice.set(a > 0.5 ? { activity: a, at: [r.lane.x, 0.3, DECK + 0.6] } : null);
       }
     },
 

@@ -1,7 +1,7 @@
 /** The screen furniture: scoreboard, controls, toasts, the end-of-game panel, and the menu (menu.js). */
 import { el } from './dom.js';
 import { createMenu } from './menu.js';
-import { frames, marks } from './scoring.js';
+import { frames, marks, total } from './scoring.js';
 
 export const SLIDERS = [
   { key: 'x', label: 'Position', min: -0.46, max: 0.46, step: 0.005, keys: '← →' },
@@ -16,7 +16,9 @@ export function createUI(root, { save, handlers }) {
 
   // ——— the scoreboard
   const boxes = Array.from({ length: 10 }, (_, i) => el('div', { class: 'frame' }, el('div', { class: 'fno' }, i + 1), el('div', { class: 'marks' }), el('div', { class: 'ftotal' })));
-  const board = el('div', { class: 'scoreboard' }, el('div', { class: 'frames' }, boxes), el('div', { class: 'status' }));
+  // On a short (landscape phone) screen the scoreboard folds into this pill; it opens when tapped, and for a moment after each ball.
+  const pill = el('button', { class: 'sb-pill', 'aria-label': 'Scoreboard', onClick: () => board.classList.toggle('open') }, 'Frame 1');
+  const board = el('div', { class: 'scoreboard' }, pill, el('div', { class: 'frames' }, boxes), el('div', { class: 'status' }));
   const status = board.querySelector('.status');
 
   // ——— the controls
@@ -45,7 +47,7 @@ export function createUI(root, { save, handlers }) {
   root.append(board, bar, controls, toasts, banner, modal);
   const menu = createMenu(root, { save, h: { ...h, onBadge: () => api.setBadge(save.fresh().length) } });
 
-  let bannerTimer = 0;
+  let bannerTimer = 0, flashTimer = 0;
   const api = {
     controls, throwBtn,
     setScore(rolls, info) {
@@ -61,6 +63,8 @@ export function createUI(root, { save, handlers }) {
         b.querySelector('.ftotal').textContent = f.total ?? '';
       });
       if (info) status.textContent = info.over ? 'Game over' : `Frame ${info.frame + 1} · ball ${info.ball + 1}`;
+      pill.textContent = info ? `${info.over ? 'Final' : `Frame ${info.frame + 1}`} · ${total(rolls)}` : 'Frame 1';
+      if (rolls.length) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
     },
     setControls(v, enabled = true) {
       for (const s of SLIDERS) {
