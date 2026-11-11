@@ -1,0 +1,136 @@
+/**
+ * The player's game: aiming, the throw, the roll, the reaction, the sweep and the next ball, as a small state machine
+ * (`phase`: aim → deliver → roll → react → sweep → aim … → over).
+ */
+import { aimAngle, SPOTS, THROW_LIMITS } from './lane.js';
+import { position, total } from './scoring.js';
+import { addBall, addGame, countTurkeys } from './progress.js';
+import { announceUnlocks } from './loadout.js';
+import { clamp, damp } from './util.js';
+import { CONFETTI } from 'madness-engine/effects';
+
+export function createGame(GFX, ctx) {
+  const game = {
+    rolls: [], phase: 'aim', t: 0, throw: { x: 0.2, angle: 0, speed: 8.2, hook: -0.3 }, standing: Array(10).fill(true),
+    gutter: false, announced: new Set(), over: false, fresh: [], pending: null,
+  };
+  ctx.game = game;
+  game.throw.angle = aimAngle(game.throw.x, 0.075, game.throw.hook, game.throw.speed);
+  const paper = new GFX.PlaneGeometry(0.1, 0.06);
+  const papers = CONFETTI.map((c) => new GFX.MeshBasicMaterial({ color: new GFX.Color(c), side: GFX.DoubleSide }));
+
+  game.sync = () => ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over);
+
+  game.autoAim = () => {
+    if (game.phase !== 'aim') return;
+    const th = game.throw;
+    const left = SPOTS.filter((_, i) => game.standing[i]);
+    const target = left.length === 10 ? 0.075 : left.reduce((s, p) => s + p.x, 0) / left.length;
+    th.angle = clamp(aimAngle(th.x, target, th.hook, th.speed), ...THROW_LIMITS.angle);
+    game.sync();
+  };
+
+  game.prepareBall = () => {
+    const { player, myBall, director } = ctx;
+    game.phase = 'aim';
+    game.gutter = false;
+    director.mode = 'aim';
+    director.pinsCam = false;
+    player.reset(game.throw.x - player.releaseDx);
+    myBall.group.visible = true;
+    game.autoAim();
+    game.sync();
+  };
+
+  game.newGame = () => {
+    game.rolls = []; game.over = false; game.fresh = [];
+    game.standing = Array(10).fill(true);
+    ctx.runner.rack(game.standing, true);
+    ctx.player.reset(0);
+    game.prepareBall();
+    ctx.ui.setScore(game.rolls, position(game.rolls));
+  };
+
+  game.throwBall = () => {
+    const { ui, player, runner, me, myBall, director, sfx, scene } = ctx;
+    if (game.phase !== 'aim' || ui.modalOpen || game.over) return;
+    game.phase = 'deliver';
+    director.mode = 'deliver';
+    const th = { ...game.throw };
+    game.sync();
+    player.bowl(scene, (at) => {
+      runner.launch({ x: at[0] - me.x, z: at[2], y: at[1], angle: th.angle, speed: th.speed, hook: th.hook }, myBall.group);
+      game.phase = 'roll';
+      director.mode = 'roll';
+      sfx.land(0.1);
+    });
+  };
+
+  /** The ball has settled: score it, and react. */
+  function afterRoll() {
+    const { runner, save, ui, player, sfx, rigs, stage, effects, me, director } = ctx;
+    const down = runner.knocked();
+    const before = game.standing.filter(Boolean).length;
+    game.rolls.push(down);
+    const strike = before === 10 && down === 10;
+    const spare = !strike && before < 10 && down === before;
+    save.data.stats = addBall(save.data.stats, { pins: down, strike, spare, gutter: game.gutter && down === 0 });
+    const pos = position(game.rolls);
+    ui.setScore(game.rolls, pos);
+    game.phase = 'react'; game.t = 0; director.mode = 'react';
+    player.react(strike ? 'dance' : spare ? 'cheer' : down === 0 ? 'shrug' : 'bow', player.dance);
+    if (strike) {
+      ui.banner('STRIKE!', 'gold'); sfx.strike(); rigs.celebrate(1); stage.shake = 0.08;
+      effects.burst({ at: [me.x, 1.8, 0.4], count: 90, mesh: (i) => new GFX.Mesh(paper, papers[i % papers.length]), speed: 3.5, up: 6.5, life: 2.8, spin: 14, drag: 1.5, floaty: 0.35, bounce: 0 });
+    } else if (spare) { ui.banner('SPARE!', 'spare'); sfx.spare(); rigs.celebrate(0.6); }
+    else if (down === 0) { ui.banner(game.gutter ? 'Gutter ball' : 'Miss', 'miss'); sfx.miss(); }
+    else ui.banner(`${down} pin${down === 1 ? '' : 's'}`, 'miss');
+    game.pending = { strike, spare, over: pos.over };
+    save.save();
+    announceUnlocks(ctx);
+  }
+  game.afterRoll = afterRoll;
+
+  function finish() {
+    const { save, ui, sfx } = ctx;
+    game.over = true;
+    const score = total(game.rolls), perfect = score === 300, prevBest = save.data.stats.best;
+    save.data.stats = addGame(save.data.stats, { score, turkeys: countTurkeys(game.rolls), perfect });
+    save.data.scores = [...(save.data.scores ?? []), score].slice(-20);
+    save.save();
+    announceUnlocks(ctx);
+    sfx.over();
+    ui.gameOver({ rolls: game.rolls, score, best: prevBest, fresh: game.fresh, perfect });
+    game.fresh = [];
+    game.sync();
+  }
+
+  /** Once a frame. */
+  game.update = (dt, time) => {
+    const { player, runner, sfx } = ctx;
+    game.t += dt;
+    if (game.phase === 'aim') {
+      // The robot slides along the foul line to where you have set the ball.
+      player.setOffset(player.offset + (game.throw.x - player.releaseDx - player.offset) * damp(10, dt));
+    } else if (game.phase === 'roll') {
+      const b = runner.roll?.ball;
+      sfx.roll(b && b.landed && !b.pit && !b.done ? Math.hypot(b.vx, b.vz) : 0, { gutter: b?.gutter });
+      if (runner.state === 'settled') { sfx.roll(0); afterRoll(); }
+    } else if (game.phase === 'react') {
+      sfx.roll(0);
+      const long = game.pending?.strike ? 3.6 : 2.2;
+      if (game.t > long - 0.9 && runner.state === 'settled') { runner.startSweep(); sfx.sweep(0.7); }
+      if (game.t > long) { game.phase = 'sweep'; game.t = 0; }
+    } else if (game.phase === 'sweep') {
+      if (runner.state === 'settled') runner.startSweep();
+      if (runner.state === 'idle' && game.t > 0.2) {
+        const pos = position(game.rolls);
+        if (pos.over) { game.phase = 'over'; finish(); return; }
+        game.standing = pos.standing === 10 ? Array(10).fill(true) : runner.standingNow();
+        runner.rack(game.standing, pos.standing === 10);
+        game.prepareBall();
+      }
+    }
+  };
+  return game;
+}

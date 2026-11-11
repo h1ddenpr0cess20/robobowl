@@ -1,0 +1,17 @@
+# Robobowl
+
+Ten-pin bowling with robots, built on the [Madness engine](https://github.com/h1ddenpr0cess20/madness-engine).
+
+You are the robot in the middle of a full set of seven lanes; the other robots bowl on the lanes beside you.
+Everything comes from the engine: the standard and heavy robots with their resin, metal and wood finishes, the
+bowling ball and pins with their designs and colours, the lacquered wood lane, the light-show rigs (PAR cans,
+mirror ball, strobes, lasers, moving heads), the dances, and the band.
+
+```sh
+npm install
+npm run dev      # play
+npm test         # scoring, lane physics and unlock tests
+```
+
+Controls: arrows move, Q/E aim, Up/Down power, Z/X hook, T auto-aim, Space throws, L locker, M sound.
+Strikes make your robot dance. Pins, strikes, spares and games unlock finishes, dances and light rigs in the locker.

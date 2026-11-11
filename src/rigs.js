@@ -1,0 +1,88 @@
+/**
+ * The alley's lighting rigs, each a set of the engine's light show fixtures (PAR cans, a mirror ball, strobes, lasers,
+ * moving heads, bulbs) hung round the lanes and keeping the band's beat. Only the chosen rig is on; a strike turns any of
+ * them up (`celebrate`), and `flashing: false` keeps the strobes from flashing.
+ */
+import { createLightshow } from 'madness-engine/scenery/lightshow';
+import { LANE } from './lane.js';
+import { LANES, PITCH } from './world.js';
+
+export const TEMPO = 120;
+const END = LANE.deckEnd + 0.4;
+const W = (LANES * PITCH) / 2 + 2.4; // the walls' side of the alley
+
+const PALETTES = {
+  party: ['#ff2d95', '#2de2ff', '#a23aff'],
+  warm: ['#ffb34a', '#ff7a2d', '#ffd9a0'],
+  cosmic: ['#39ff88', '#2de2ff', '#ff2d95', '#ffe14a'],
+};
+
+/** Par cans on stands down both sides, throwing a wash across the lanes. */
+const pars = (colors, program = 'chase', every = 2, zs = [-1.5, -6.5, -11.5, -16.5], height = 2.9) => zs.flatMap((z, i) => [-1, 1].map((s) => ({
+  kind: 'par', x: s * W, z, height, aim: [-s * W * 0.78, 0], colors, program, every, shift: i * 0.5 + (s > 0 ? 1 : 0), reach: 11, angle: 0.34,
+})));
+
+const RIGS = {
+  house: [
+    ...[-1, 1].flatMap((s) => [-3, -10, -17].map((z) => ({ kind: 'bulb', x: s * (W - 0.6), z, height: 3.2 }))),
+    ...pars(PALETTES.warm, 'static', 4, [-6.5, -14], 3.4),
+  ],
+  par: pars(PALETTES.party, 'chase', 2),
+  disco: [
+    { kind: 'ball', x: 0, z: -12.5, height: 5.2 },
+    ...pars(PALETTES.party, 'pulse', 1, [-3, -9, -15]),
+  ],
+  strobe: [
+    ...[-6, -2, 2, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i })),
+    ...pars(PALETTES.party, 'pulse', 1, [-3, -9, -15]),
+  ],
+  laser: [
+    ...[-6.5, -2.2, 2.2, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a'][i], beams: 6, radius: 8, shift: i * 1.3 })),
+    ...[-1, 1].flatMap((s) => [-5, -12].map((z, i) => ({ kind: 'spot', x: s * W, z, height: 3.4, aim: [-s * W * 0.7, 0], radius: 2.8, colors: PALETTES.cosmic, shift: i + (s > 0 ? 2 : 0), reach: 11 }))),
+  ],
+  cosmic: [
+    { kind: 'ball', x: 0, z: -12.5, height: 5.2 },
+    ...[-6, -2, 2, 6].map((x, i) => ({ kind: 'strobe', x, z: END - 0.2, height: 2.6, cycle: 16, on: 4, shift: i })),
+    ...[-6.5, -2.2, 2.2, 6.5].map((x, i) => ({ kind: 'laser', x, z: END - 0.3, height: 4.8, color: ['#39ff88', '#ff2d95', '#2de2ff', '#ffe14a'][i], beams: 6, radius: 8, shift: i * 1.3 })),
+    ...pars(PALETTES.cosmic, 'rainbow', 8),
+  ],
+};
+export const RIG_IDS = Object.keys(RIGS);
+
+export function createRigs(GFX, scene, stage) {
+  const venue = (fixtures) => ({
+    name: 'robobowl', tempo: TEMPO, lowest: 0, palette: {}, look: { lamp: 'bulb', rig: { colors: PALETTES.party, program: 'chase', every: 2 } }, lamps: [],
+    heightAt: () => 0, cell: () => ({ kind: 'floor', h: [0, 0, 0, 0] }), fixtures,
+  });
+  const shows = new Map();
+  let current = null, id = null, boost = 0;
+  const root = new GFX.Group();
+  root.name = 'rigs';
+  scene.add(root);
+
+  function set(next) {
+    if (next === id || !RIGS[next]) return;
+    id = next;
+    if (current) current.group.visible = false;
+    if (!shows.has(next)) {
+      const show = createLightshow(GFX, venue(RIGS[next]));
+      root.add(show.group);
+      shows.set(next, show);
+    }
+    current = shows.get(next);
+    current.group.visible = true;
+  }
+
+  return {
+    set,
+    get id() { return id; },
+    /** A burst of brightness (0 to 1) that fades, for a strike. */
+    celebrate(k = 1) { boost = Math.max(boost, k); },
+    update({ time, beat, focus, flashing }) {
+      boost = Math.max(0, boost - 0.35 * (1 / 60));
+      if (!current) return;
+      current.update({ time, beat, troll: focus, lights: stage.fixtureLights, flashing });
+    },
+    get boost() { return boost; },
+  };
+}
