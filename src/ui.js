@@ -35,9 +35,9 @@ export function createUI(root, { save, handlers }) {
 
   // ——— the buttons
   const mute = el('button', { class: 'icon', title: 'Sound (M)', onClick: () => h.onToggle('muted') }, '♪');
-  const lockerBtn = el('button', { class: 'pill', onClick: () => menu.toggle('locker') }, 'Locker', el('span', { class: 'badge', hidden: true }));
-  const menuBtn = el('button', { class: 'icon', title: 'Menu', 'aria-label': 'Menu', onClick: () => (menu.isOpen ? menu.close() : menu.open()) }, '☰');
-  const bar = el('div', { class: 'topbar' }, lockerBtn, mute, menuBtn);
+  // One button for the one menu; its badge counts what is new in the locker.
+  const menuBtn = el('button', { class: 'pill', title: 'Menu (L for the locker)', 'aria-label': 'Menu', onClick: () => (menu.isOpen ? menu.close() : menu.open()) }, '☰ Menu', el('span', { class: 'badge', hidden: true }));
+  const bar = el('div', { class: 'topbar' }, mute, menuBtn);
 
   const toasts = el('div', { class: 'toasts' });
   const banner = el('div', { class: 'banner' });
@@ -86,7 +86,7 @@ export function createUI(root, { save, handlers }) {
       setTimeout(() => t.classList.add('out'), 4200);
       setTimeout(() => t.remove(), 4800);
     },
-    setBadge(n) { const b = lockerBtn.querySelector('.badge'); b.hidden = !n; b.textContent = n || ''; },
+    setBadge(n) { const b = menuBtn.querySelector('.badge'); b.hidden = !n; b.textContent = n || ''; },
     get modalOpen() { return menu.isOpen || !modal.hidden; },
     close() { menu.close(); if (!modal.hidden) { modal.hidden = true; modal.replaceChildren(); h.onPanel?.(); } },
 
