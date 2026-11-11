@@ -98,7 +98,7 @@ export const ACCENTS = [
   { id: '#ffb02e', name: 'Amber', req: at('pins', 180) }, { id: '#ff4040', name: 'Red', req: at('pins', 300) }, { id: '#ffffff', name: 'White', req: at('pins', 450) },
   { id: '#a46bff', name: 'Violet', req: at('pins', 650) }, { id: '#c8ff2e', name: 'Lime', req: at('pins', 900) },
 ];
-export const LANE_WOODS = ladder('pins', ['maple', 'pine', 'oak', 'ash', 'cherry', 'teak', 'mahogany', 'walnut'], [0, 100, 250, 500, 800, 1200, 1700, 2300])
+export const LANE_WOODS = ladder('pins', ['walnut', 'maple', 'pine', 'oak', 'ash', 'cherry', 'teak', 'mahogany'], [0, 100, 250, 500, 800, 1200, 1700, 2300])
   .map((x) => ({ ...x, name: cap(x.id) }));
 export const DANCE_LIST = [
   { id: 'disco', name: 'Disco', req: free }, { id: 'bounce', name: 'Bounce', req: free },
@@ -135,7 +135,7 @@ export const SECTIONS = [
 
 export const DEFAULT_LOADOUT = Object.freeze({
   build: 'standard', shell: 'resin', resin: 'white', metal: 'steel', wood: 'pine', trim: 'black', frame: 'titanium', accent: '#39d0ff',
-  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'maple', rig: 'disco',
+  dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'walnut', rig: 'disco',
 });
 /** Which section "Shell" picks: resin, metal or wood (its choice is in the locker's shell tabs). */
 export const SHELL_KINDS = ['resin', 'metal', 'wood'];
