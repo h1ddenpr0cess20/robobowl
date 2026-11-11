@@ -83,6 +83,7 @@ ctx.ui = createUI(document.getElementById('ui'), {
   save,
   handlers: {
     sfx: { click: () => sfx.click() },
+    onPanel: () => game.sync(),
     onChange(key, v) { if (game.phase === 'aim') { game.throw[key] = v; game.sync(); } },
     onThrow: game.throwBall,
     onAutoAim: game.autoAim,

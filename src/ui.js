@@ -108,7 +108,7 @@ export function createUI(root, { save, handlers }) {
     },
     setBadge(n) { const b = lockerBtn.querySelector('.badge'); b.hidden = !n; b.textContent = n || ''; },
     get modalOpen() { return !modal.hidden; },
-    close() { modal.hidden = true; modal.replaceChildren(); h.onClose?.(); },
+    close() { modal.hidden = true; modal.replaceChildren(); h.onPanel?.(); },
 
     // ——— the locker
     locker(tab = 'Robot') {
@@ -141,7 +141,7 @@ export function createUI(root, { save, handlers }) {
       const tabs = groups.map((g) => el('button', { class: 'tab', 'data-g': g, onClick: () => draw(g) }, g));
       const statLine = el('div', { class: 'stats' }, ['pins', 'strikes', 'spares', 'games', 'best', 'turkeys', 'perfects'].map((k) => el('span', {}, el('b', {}, st[k] ?? 0), ` ${k === 'best' ? 'best game' : k}`)));
       modal.replaceChildren(el('div', { class: 'panel locker' }, el('div', { class: 'phead' }, el('h2', {}, 'Locker'), el('div', { class: 'tabs' }, tabs), el('button', { class: 'icon', onClick: () => api.close() }, '✕')), body, statLine));
-      modal.hidden = false;
+      modal.hidden = false; h.onPanel?.();
       draw(tab);
       save.markSeen(); save.save(); api.setBadge(0);
     },
@@ -159,7 +159,7 @@ export function createUI(root, { save, handlers }) {
         el('div', { class: 'row' }, el('button', { class: 'pill', onClick: () => { api.close(); h.onNewGame(); } }, 'New game'), el('button', { class: 'pill danger', onClick: () => { if (confirm('Erase your unlocks and stats?')) { h.onReset(); api.close(); } } }, 'Reset progress')),
         el('p', { class: 'help' }, 'Keys: ← → move · Q E aim · ↑ ↓ power · Z X hook · Space throw · L locker · M sound'),
       ));
-      modal.hidden = false;
+      modal.hidden = false; h.onPanel?.();
     },
 
     // ——— game over
@@ -170,7 +170,7 @@ export function createUI(root, { save, handlers }) {
         el('p', {}, score >= best ? 'A new personal best.' : `Best: ${best}`), list,
         el('div', { class: 'row' }, el('button', { class: 'pill', onClick: () => { api.close(); h.onLocker(); } }, 'Open locker'), el('button', { class: 'pill go', onClick: () => { api.close(); h.onNewGame(); } }, 'Play again')),
       ));
-      modal.hidden = false;
+      modal.hidden = false; h.onPanel?.();
     },
   };
   return api;

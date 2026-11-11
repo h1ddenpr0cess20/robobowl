@@ -20,6 +20,7 @@ export function createGame(GFX, ctx) {
   const paper = new GFX.PlaneGeometry(0.1, 0.06);
   const papers = CONFETTI.map((c) => new GFX.MeshBasicMaterial({ color: new GFX.Color(c), side: GFX.DoubleSide }));
 
+  /** Puts the sliders and the throw button in step with the throw and with whether you may aim (called as a panel opens or closes, and as the phase changes). */
   game.sync = () => ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over);
 
   game.autoAim = () => {
