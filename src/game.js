@@ -68,7 +68,7 @@ export function createGame(GFX, ctx) {
   };
 
   game.throwBall = () => {
-    const { ui, player, runner, me, myBall, director, sfx, scene } = ctx;
+    const { ui, player, runner, me, myBall, director, scene } = ctx;
     if (game.phase !== 'aim' || ui.modalOpen || game.over) return;
     game.phase = 'deliver';
     director.mode = 'deliver';
@@ -82,7 +82,6 @@ export function createGame(GFX, ctx) {
       runner.launch({ x: th.x + noise() * 0.008, z: at[2], y: at[1], angle: th.angle + noise() * 0.0008, speed: th.speed * (1 + noise() * 0.02), hook: th.hook }, myBall.group);
       game.phase = 'roll';
       director.mode = 'roll';
-      sfx.land(0.1);
     });
   };
 
@@ -128,19 +127,16 @@ export function createGame(GFX, ctx) {
 
   /** Once a frame. */
   game.update = (dt, time) => {
-    const { player, runner, sfx } = ctx;
+    const { player, runner } = ctx;
     game.t += dt;
     if (game.phase === 'aim') {
       // The robot slides along the foul line to where you have set the ball.
       player.setOffset(player.offset + (game.throw.x - player.releaseDx - player.offset) * damp(10, dt));
     } else if (game.phase === 'roll') {
-      const b = runner.roll?.ball;
-      sfx.roll(b && b.landed && !b.pit && !b.done ? Math.hypot(b.vx, b.vz) : 0, { gutter: b?.gutter });
-      if (runner.state === 'settled') { sfx.roll(0); afterRoll(); }
+      if (runner.state === 'settled') afterRoll();
     } else if (game.phase === 'react') {
-      sfx.roll(0);
       const long = game.pending?.strike ? 3.6 : 2.2;
-      if (game.t > long - 0.9 && runner.state === 'settled') { runner.startSweep(); sfx.sweep(0.7); }
+      if (game.t > long - 0.9 && runner.state === 'settled') { runner.startSweep(); ctx.hearing.machine('sweep'); }
       if (game.t > long) {
         game.phase = 'sweep'; game.t = 0;
         if (!position(game.rolls).over) walkBack();

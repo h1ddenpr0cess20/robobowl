@@ -181,7 +181,7 @@ function stepRoll(roll, dt) {
     } else if (p.state === 'fall') {
       p.tilt += p.tiltVel * dt;
       p.tiltVel += 9 * Math.sin(Math.max(0.1, p.tilt)) * dt;
-      if (p.tilt >= Math.PI / 2) { p.tilt = Math.PI / 2; p.tiltVel = 0; p.state = 'down'; roll.events.push({ type: 'pin-floor', speed: 1.5, at: [p.x, p.z] }); }
+      if (p.tilt >= Math.PI / 2) { roll.events.push({ type: 'pin-floor', speed: Math.min(3, 0.6 + p.tiltVel * 0.35), at: [p.x, p.z] }); p.tilt = Math.PI / 2; p.tiltVel = 0; p.state = 'down'; }
     }
     // Sliding friction.
     const sp = Math.hypot(p.vx, p.vz);
@@ -191,8 +191,8 @@ function stepRoll(roll, dt) {
     }
     // Side boards and the back wall.
     const side = LANE.half + LANE.gutter + 0.16;
-    if (Math.abs(p.x) > side) { p.x = Math.sign(p.x) * side; p.vx *= -0.35; }
-    if (p.z < LANE.backWall + 0.2) { p.z = LANE.backWall + 0.2; p.vz *= -0.2; }
+    if (Math.abs(p.x) > side) { if (Math.abs(p.vx) > 0.4) roll.events.push({ type: 'wall', speed: Math.abs(p.vx), at: [p.x, p.z] }); p.x = Math.sign(p.x) * side; p.vx *= -0.35; }
+    if (p.z < LANE.backWall + 0.2) { if (Math.abs(p.vz) > 0.4) roll.events.push({ type: 'wall', speed: Math.abs(p.vz), at: [p.x, p.z] }); p.z = LANE.backWall + 0.2; p.vz *= -0.2; }
     if (p.z < LANE.deckEnd && p.state !== 'pit') {
       p.state = 'pit';
       p.vy = 0; p.vx *= 0.5; p.vz = Math.min(p.vz, -0.4);
@@ -244,7 +244,7 @@ function stepRoll(roll, dt) {
       if (hit > 0) {
         if (aUp) topple(a, a.vx || (a.x - b.x), a.vz || (a.z - b.z), Math.hypot(a.vx, a.vz));
         if (bUp) topple(b, b.vx || (b.x - a.x), b.vz || (b.z - a.z), Math.hypot(b.vx, b.vz));
-        if (hit > 0.5) roll.events.push({ type: 'pin', speed: hit, at: [(a.x + b.x) / 2, (a.z + b.z) / 2] });
+        if (hit > 0.2) roll.events.push({ type: 'pin', speed: hit, at: [(a.x + b.x) / 2, (a.z + b.z) / 2] });
       }
     }
   }
