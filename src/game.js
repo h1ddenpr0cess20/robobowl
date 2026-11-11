@@ -15,7 +15,8 @@ export function createGame(GFX, ctx) {
     gutter: false, announced: new Set(), over: false, fresh: [], pending: null,
   };
   ctx.game = game;
-  game.throw.angle = aimAngle(game.throw.x, 0.075, game.throw.hook, game.throw.speed);
+  // The starting aim is a fair ball but not the pocket: finding the pocket is the game.
+  game.throw.angle = aimAngle(game.throw.x, 0.2, game.throw.hook, game.throw.speed);
   const paper = new GFX.PlaneGeometry(0.1, 0.06);
   const papers = CONFETTI.map((c) => new GFX.MeshBasicMaterial({ color: new GFX.Color(c), side: GFX.DoubleSide }));
 
@@ -26,8 +27,8 @@ export function createGame(GFX, ctx) {
     const th = game.throw;
     const left = SPOTS.filter((_, i) => game.standing[i]);
     const target = left.length === 10 ? 0.075 : left.reduce((s, p) => s + p.x, 0) / left.length;
-    // The assist is good, not perfect: it lands within a few centimetres of the pocket, so a strike is still earned.
-    const miss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.045;
+    // The assist is a help, not a strike button: it lands within a hand's width of the target, a strike about one time in three.
+    const miss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.085;
     th.angle = clamp(aimAngle(th.x, target + miss, th.hook, th.speed), ...THROW_LIMITS.angle);
     game.sync();
   };
@@ -36,7 +37,6 @@ export function createGame(GFX, ctx) {
   function ready() {
     game.phase = 'aim';
     ctx.myBall.group.visible = true;
-    game.autoAim();
     game.sync();
   }
 
@@ -76,7 +76,9 @@ export function createGame(GFX, ctx) {
     player.setOffset(th.x - player.releaseDx);
     game.sync();
     player.bowl(scene, (at) => {
-      runner.launch({ x: th.x, z: at[2], y: at[1], angle: th.angle, speed: th.speed, hook: th.hook }, myBall.group);
+      // No hand lets go the same twice: a few millimetres and a hair of angle.
+      const noise = () => Math.random() + Math.random() + Math.random() - 1.5;
+      runner.launch({ x: th.x + noise() * 0.008, z: at[2], y: at[1], angle: th.angle + noise() * 0.0008, speed: th.speed * (1 + noise() * 0.02), hook: th.hook }, myBall.group);
       game.phase = 'roll';
       director.mode = 'roll';
       sfx.land(0.1);

@@ -73,8 +73,8 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
           const sp = Math.hypot(b.vx, b.vz) * dt, ang = sp / 0.108;
           if (sp > 0) {
             const ax = new GFX.Vector3(b.vz, 0, -b.vx).normalize();
-            q.setFromAxisAngle(ax, -ang);
-            // (-z travel rolls about +x, as -vz goes.)
+            // A ball rolling along (vx, vz) turns about up × heading: its top goes the way it is going.
+            q.setFromAxisAngle(ax, ang);
             runner.ball.quaternion.premultiply(q);
           }
         }

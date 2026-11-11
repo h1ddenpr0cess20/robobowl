@@ -22,7 +22,7 @@ import { createGame } from './game.js';
 import { announceUnlocks, applyLoadout, palOf } from './loadout.js';
 import { BALL_PALETTES, createSave, PIN_PALETTES } from './progress.js';
 import { position } from './scoring.js';
-import { TEMPO } from './rigs.js';
+import { TEMPO } from './util.js';
 
 const save = createSave();
 const S = save.data;

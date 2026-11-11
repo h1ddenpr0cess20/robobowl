@@ -7,7 +7,8 @@ import { createLightshow } from 'madness-engine/scenery/lightshow';
 import { LANE } from './lane.js';
 import { HALL, PITCH } from './world.js';
 
-export const TEMPO = 120;
+import { TEMPO } from './util.js';
+export { TEMPO };
 const END = LANE.deckEnd + 0.4;
 const W = HALL - 0.35; // the walls' side of the alley: the stands stand against the walls
 

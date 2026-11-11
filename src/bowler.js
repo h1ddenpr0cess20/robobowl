@@ -9,6 +9,7 @@
 import { createRobot } from 'madness-engine/people';
 import { plant } from 'madness-engine/people/human/martial';
 import { BALL } from './lane.js';
+import { TEMPO } from './util.js';
 
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -173,7 +174,7 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       const want = c.kind === 'dance' || c.kind === 'cheer' ? 0.35 : Math.PI;
       me.face += (want - me.face) * Math.min(1, dt * 4);
       group.rotation.y = me.face;
-      if (c.kind === 'dance') bot.pose({ clip: 'dance', t: c.t, time: c.t, speed: 1, dance: me.dance });
+      if (c.kind === 'dance') bot.pose({ clip: 'dance', t: c.t, time: c.t, speed: TEMPO / 120, dance: me.dance });
       else if (c.kind === 'cheer') bot.pose({ clip: 'win', t: c.t, time: t });
       else if (c.kind === 'bow') bot.pose({ clip: 'bow', t: Math.min(c.t / 1.6, 1), time: t, bow: 'rei' });
       else bot.pose({ clip: 'talk', time: t, talk: 0.6, think: 0.8, listen: 0 });
