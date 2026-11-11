@@ -50,6 +50,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
     facing: Math.PI, face: Math.PI,
     dance: 'disco', moveClip: null, celebrate: null,
     release: null, onRelease: null, onDone: null,
+    /** Called with the name of a sound as the robot makes it ('step', 'servo', 'swing', 'slide', 'release', 'pickup'): the game plays it. */
+    sound: null, stepDist: 0, stepsDone: 0,
     start: { arm: [0, 0, 0], fore: [0, 0, 0] }, drops: null,
     /** The release pose's two numbers: the arm's swing (x) and the lean of the trunk, in radians. */
     tune: { arm: -1.2, lean: 1.1, c: 0.95, knee: 1.7, rear: 0.8 },
@@ -126,6 +128,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
     me.onRelease = onRelease; me.onDone = onDone;
     me.released = false;
     me.scene = scene;
+    me.stepsDone = 0; me.slid = false; me.swung = false;
+    me.sound?.('servo');
     // Where the held arm is now is where the push-away begins.
     bot.pose({ clip: 'idle', t: me.time, time: me.time });
     const rot = (n) => Array.from(bot.skeleton.bone(n).rot);
@@ -150,6 +154,10 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       fx.T = T;
       const u = smooth(T / DELIVERY.approach);
       group.position.z = mix(me.z0, me.zEnd, u);
+      // Three steps in, a slide into the lunge, the swing and the release.
+      if (me.stepsDone < 3 && T >= 0.2 + me.stepsDone * 0.32) { me.stepsDone++; me.sound?.('step'); }
+      if (!me.slid && T >= 0.95) { me.slid = true; me.sound?.('slide'); }
+      if (!me.swung && T >= 1.0) { me.swung = true; me.sound?.('swing'); }
       // Walking in, then standing in the lunge: the pose at the release is the same every time.
       if (T < 0.95) bot.pose({ clip: 'walk', t: T, time: t, speed: 0.55 }); else bot.pose({ clip: 'idle', t: 0, time: 0 });
       const at = ballAtHand();
@@ -158,6 +166,7 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
         if (T >= DELIVERY.release) {
           me.released = true;
           me.releaseAt = at;
+          me.sound?.('release');
           me.onRelease?.(at);
         }
       }
@@ -201,6 +210,8 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
         const step = Math.min(dist, WALK_SPEED * dt);
         group.position.x += (dx / dist) * step;
         group.position.z += (dz / dist) * step;
+        me.stepDist += step;
+        if (me.stepDist >= 0.62) { me.stepDist -= 0.62; me.sound?.('step'); }
         turnToward(Math.atan2(dx, dz), dt);
         me.walkT += dt;
         bot.pose({ clip: 'walk', t: me.walkT, time: t, speed: 1 });
@@ -216,6 +227,7 @@ export function createBowler(GFX, { finish = {}, ball, detail = 1, x = 0, z0 = 3
       group.rotation.y = Math.PI;
       me.ball.group.visible = true;
       take();
+      me.sound?.('pickup');
       me.state = 'ready';
       const done = me.onReady;
       me.onReady = null;

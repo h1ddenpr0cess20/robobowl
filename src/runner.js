@@ -30,6 +30,7 @@ export function createRunner(GFX, scene, lane, { onEvent = null } = {}) {
         if (animate && (!was[i] || was[i].state !== 'up')) runner.drops.set(i, 0.5 + i * 0.015);
       });
       runner.state = 'idle';
+      if (animate && runner.drops.size) onEvent?.({ type: 'racking', lane });
     },
     /** Starts a ball: `throwOf` is { x (across the lane), angle, speed, hook, z, y }; the ball is `mesh` (a bowling ball's group). */
     launch(throwOf, mesh) {

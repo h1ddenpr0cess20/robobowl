@@ -25,8 +25,9 @@ kbd { font: 600 10px/1 ui-monospace, monospace; background: rgba(255,255,255,.1)
 .pill.go { background: linear-gradient(135deg, #ff3fa4, #a23aff); border-color: transparent; }
 .pill.danger { border-color: #ff5a5a; color: #ff9a9a; }
 .icon.muted { color: var(--dim); text-decoration: line-through; }
-.badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 12px; line-height: 20px; text-align: center; padding: 0 5px; box-shadow: 0 0 10px var(--pink); animation: pulse 1.2s infinite; }
-@keyframes pulse { 50% { transform: scale(1.15); } }
+.badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 12px; line-height: 20px; text-align: center; padding: 0 5px; box-shadow: 0 0 6px var(--pink); animation: glow 1.6s ease-in-out infinite; }
+/* A glow that breathes, never a change of size: nothing moves, so nothing can overlap its neighbors. */
+@keyframes glow { 50% { box-shadow: 0 0 7px 0 var(--pink); } }
 
 .controls { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(900px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; backdrop-filter: blur(10px); transition: opacity .3s, transform .3s; }
 .controls.off { opacity: .35; pointer-events: none; transform: translateX(-50%) translateY(6px); }
@@ -65,7 +66,7 @@ input[type=range] { width: 100%; accent-color: var(--cyan); height: 26px; margin
 .card { display: grid; gap: 4px; justify-items: start; text-align: left; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 9px 10px; min-height: 74px; align-content: start; }
 .card:hover:not(:disabled) { border-color: var(--cyan); }
 .card.on { border-color: var(--cyan); background: rgba(57,208,255,.14); box-shadow: 0 0 14px rgba(57,208,255,.35); }
-.card.new { border-color: var(--pink); animation: pulse 1.4s infinite; }
+.card.new { border-color: var(--pink); box-shadow: 0 0 2px var(--pink); animation: glow 1.8s ease-in-out infinite; }
 .card.locked { opacity: .5; cursor: not-allowed; }
 .card .nm { font-weight: 700; }
 .card .rq { font-size: 11px; color: var(--dim); }

@@ -55,6 +55,7 @@ const alley = createAlley(GFX, scene, {
 const me = alley.lanes[CENTER];
 const myBall = alley.makeBall({ colors: ballColors(L0), design: L0.ballDesign });
 const player = createBowler(GFX, { ball: myBall, x: me.x });
+player.sound = (name) => sfx[name]?.(1);
 scene.add(player.group);
 const laneVol = (lane) => (lane.index === CENTER ? 1 : 0.16 / (1 + Math.abs(lane.index - CENTER) * 0.5));
 
@@ -72,6 +73,7 @@ function onRollEvent(e, lane) {
     case 'pit': sfx.pit(vol * (e.what === 'ball' ? 0.8 : 0.4)); break;
     case 'land': sfx.land(e.speed, vol); break;
     case 'rack': sfx.rack(vol); break;
+    case 'racking': sfx.pinsetter(vol); break;
     default:
   }
 }
