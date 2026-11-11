@@ -90,8 +90,6 @@ ctx.ui = createUI(document.getElementById('ui'), {
     onChange(key, v) { if (game.phase === 'aim') { game.throw[key] = v; game.sync(); } },
     onThrow: game.throwBall,
     onAutoAim: game.autoAim,
-    onLocker: () => ctx.ui.locker(),
-    onSettings: () => ctx.ui.settings(),
     onCustom() { save.save(); applyLoadout(ctx); },
     onPick(slot, id) {
       if (slot === 'resin' || slot === 'metal' || slot === 'wood') save.data.loadout.shell = slot;

@@ -74,3 +74,14 @@ test('a saved custom color that is not a color is replaced, and the custom optio
   assert.ok(isHex(lo.ballCustom.base));
   assert.equal(sanitize({ ballPalette: 'custom' }, { ...emptyStats(), strikes: 30 }).ballPalette, 'custom');
 });
+
+import { nextUnlock, progressOf, RESIN } from '../src/progress.js';
+
+test('unlock progress: how far along an item is, and which locked item is closest', () => {
+  const red = RESIN.find((i) => i.id === 'red');
+  assert.deepEqual(progressOf({ pins: 40 }, red), { have: 40, need: 80, fraction: 0.5 });
+  assert.equal(progressOf({ pins: 500 }, red).fraction, 1);
+  const next = nextUnlock({ pins: 60 }, RESIN);
+  assert.equal(next.item.id, 'red', 'grey is open at 60 pins, red (80) is the closest');
+  assert.equal(nextUnlock({ pins: 99999 }, RESIN), null);
+});

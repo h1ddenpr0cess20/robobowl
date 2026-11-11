@@ -37,6 +37,23 @@ export function describe(req) {
 
 export const unlocked = (stats, item) => (stats[item.req.stat] ?? 0) >= item.req.value;
 
+/** How far along `item`'s unlock is: { have, need, fraction }. */
+export function progressOf(stats, item) {
+  const need = item.req.value, have = Math.min(need, stats[item.req.stat] ?? 0);
+  return { have, need, fraction: need ? have / need : 1 };
+}
+
+/** Of `items`, the locked one closest to being earned (by the share of its requirement already met), or null if all are open. */
+export function nextUnlock(stats, items) {
+  let best = null;
+  for (const item of items) {
+    if (unlocked(stats, item)) continue;
+    const p = progressOf(stats, item);
+    if (!best || p.fraction > best.fraction) best = { item, ...p };
+  }
+  return best;
+}
+
 const ladder = (stat, ids, steps) => ids.map((id, i) => ({ id, req: at(stat, steps[i]) }));
 
 export const BALL_DESIGNS = [
@@ -187,5 +204,7 @@ export function createSave(store) {
       return fresh;
     },
     markSeen() { data.seen = [...unlockedIds(data.stats)]; },
+    /** Marks only these (`slot:id`) as looked at. */
+    markSeenIds(ids) { data.seen = [...new Set([...data.seen, ...ids])]; },
   };
 }
