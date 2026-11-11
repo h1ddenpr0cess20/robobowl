@@ -136,9 +136,28 @@ input[type=range] { width: 100%; accent-color: var(--cyan); height: 26px; margin
   .throw { padding: 12px; } .throw kbd { display: none; }
   kbd { display: none; }
 }
+.sb-pill { display: none; font: inherit; font-weight: 700; font-size: 13px; background: none; border: 0; padding: 0; color: var(--text); pointer-events: auto; }
+/* A phone on its side: a short screen, so everything gets small and out of the way. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .controls { width: min(620px, calc(100% - 24px)); padding: 6px 10px; } .sliders { gap: 0 10px; } input[type=range] { height: 20px; } .throw { padding: 10px 18px; }
-  .scoreboard { right: 160px; max-width: 480px; }
+  .topbar { top: 8px; right: max(8px, env(safe-area-inset-right)); gap: 6px; }
+  .pill, .icon { padding: 5px 12px; font-size: 13px; } .icon { width: 34px; height: 34px; font-size: 16px; }
+  .scoreboard { left: max(8px, env(safe-area-inset-left)); top: 8px; right: auto; width: max-content; max-width: min(600px, calc(100vw - 150px)); padding: 4px 8px; border-radius: 10px; }
+  .sb-pill { display: block; }
+  .scoreboard .status { display: none; }
+  .scoreboard:not(.open):not(.flash) .frames { display: none; }
+  .scoreboard.open .frames, .scoreboard.flash .frames { margin-top: 4px; }
+  .controls { bottom: max(6px, env(safe-area-inset-bottom)); width: min(660px, calc(100vw - 24px)); padding: 5px 8px; gap: 8px; border-radius: 12px; }
+  .sliders { gap: 0 10px; }
+  .slider { grid-template-columns: 1fr auto; grid-template-areas: "label out" "range range"; gap: 0; font-size: 11px; }
+  .slider .sl { grid-area: label; } .slider output { grid-area: out; margin: 0; } .slider input { grid-area: range; height: 18px; }
+  kbd { display: none; }
+  .throw { padding: 8px 16px; font-size: 15px; } .pill.auto { padding: 3px 10px; font-size: 11px; } .buttons { gap: 4px; }
+  .toasts { top: 52px; left: max(8px, env(safe-area-inset-left)); }
+  .banner { top: 26%; font-size: clamp(28px, 9vh, 56px); }
+  .menu { top: 8px; bottom: 8px; right: max(8px, env(safe-area-inset-right)); width: min(440px, 62vw); }
+  .menu-body.locker { grid-template-columns: 108px 1fr; }
+  .phead { padding: 6px 8px; } .tab { padding: 4px 10px; font-size: 13px; }
+  .tiles { grid-template-columns: repeat(4, 1fr); } .pane { padding: 10px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .badge, .card.new { animation: none; } }
 

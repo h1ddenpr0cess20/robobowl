@@ -12,14 +12,12 @@ import { pick, rand } from './util.js';
 
 const gauss = () => { let s = 0; for (let i = 0; i < 4; i++) s += Math.random(); return (s - 2) * 1.7; };
 
-const laneVolume = 0.12; // the other lanes are across the room
-
-export function createNpc(GFX, scene, alley, lane, sfx, rig, { onEvent } = {}) {
+export function createNpc(GFX, scene, alley, lane, rig, hearing, { onEvent } = {}) {
   const look = pick(METALS_LIST);
   const palette = pick(BALL_PALETTES.filter((p) => !p.custom));
   const ball = alley.makeBall({ widthSegments: 96, heightSegments: 64, colors: palette, design: pick(['marble', 'spiral', 'flame', 'split', 'blotch']) });
   const bowler = createBowler(GFX, { finish: look, ball, detail: 0.5, x: lane.x });
-  bowler.sound = (name) => sfx[name]?.(laneVolume * 0.7);
+  bowler.sound = hearing.robot(bowler);
   scene.add(bowler.group);
   const runner = createRunner(GFX, scene, lane, { onEvent });
   const npc = {
@@ -63,13 +61,13 @@ export function createNpc(GFX, scene, alley, lane, sfx, rig, { onEvent } = {}) {
     npc.state = 'react';
     npc.t = 0;
     bowler.react(strike ? 'dance' : spare ? 'cheer' : down === 0 ? 'shrug' : 'bow', npc.dance);
-    if (strike) { rig?.celebrate?.(0.4); sfx.applause?.(laneVolume, 1.5); }
+    if (strike) { rig?.celebrate?.(0.4); hearing.machine('applause', lane); }
   }
 
   /** The reaction is over: the sweep clears the deck while the robot walks back. */
   function clearDeck() {
     runner.startSweep();
-    sfx.sweep?.(laneVolume);
+    hearing.machine('sweep', lane);
     npc.state = 'sweeping';
     npc.t = 0;
     npc.ready = false;

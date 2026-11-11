@@ -1,7 +1,7 @@
 /** The screen furniture: scoreboard, controls, toasts, the end-of-game panel, and the menu (menu.js). */
 import { el } from './dom.js';
 import { createMenu } from './menu.js';
-import { frames, marks } from './scoring.js';
+import { frames, marks, total } from './scoring.js';
 
 export const SLIDERS = [
   { key: 'x', label: 'Position', min: -0.46, max: 0.46, step: 0.005, keys: '← →' },
@@ -16,7 +16,9 @@ export function createUI(root, { save, handlers }) {
 
   // ——— the scoreboard
   const boxes = Array.from({ length: 10 }, (_, i) => el('div', { class: 'frame' }, el('div', { class: 'fno' }, i + 1), el('div', { class: 'marks' }), el('div', { class: 'ftotal' })));
-  const board = el('div', { class: 'scoreboard' }, el('div', { class: 'frames' }, boxes), el('div', { class: 'status' }));
+  // On a short (landscape phone) screen the scoreboard folds into this pill; it opens when tapped, and for a moment after each ball.
+  const pill = el('button', { class: 'sb-pill', 'aria-label': 'Scoreboard', onClick: () => board.classList.toggle('open') }, 'Frame 1');
+  const board = el('div', { class: 'scoreboard' }, pill, el('div', { class: 'frames' }, boxes), el('div', { class: 'status' }));
   const status = board.querySelector('.status');
 
   // ——— the controls
@@ -35,9 +37,9 @@ export function createUI(root, { save, handlers }) {
 
   // ——— the buttons
   const mute = el('button', { class: 'icon', title: 'Sound (M)', onClick: () => h.onToggle('muted') }, '♪');
-  const lockerBtn = el('button', { class: 'pill', onClick: () => menu.toggle('locker') }, 'Locker', el('span', { class: 'badge', hidden: true }));
-  const menuBtn = el('button', { class: 'icon', title: 'Menu', 'aria-label': 'Menu', onClick: () => (menu.isOpen ? menu.close() : menu.open()) }, '☰');
-  const bar = el('div', { class: 'topbar' }, lockerBtn, mute, menuBtn);
+  // One button for the one menu; its badge counts what is new in the locker.
+  const menuBtn = el('button', { class: 'pill', title: 'Menu (L for the locker)', 'aria-label': 'Menu', onClick: () => (menu.isOpen ? menu.close() : menu.open()) }, '☰ Menu', el('span', { class: 'badge', hidden: true }));
+  const bar = el('div', { class: 'topbar' }, mute, menuBtn);
 
   const toasts = el('div', { class: 'toasts' });
   const banner = el('div', { class: 'banner' });
@@ -45,7 +47,7 @@ export function createUI(root, { save, handlers }) {
   root.append(board, bar, controls, toasts, banner, modal);
   const menu = createMenu(root, { save, h: { ...h, onBadge: () => api.setBadge(save.fresh().length) } });
 
-  let bannerTimer = 0;
+  let bannerTimer = 0, flashTimer = 0;
   const api = {
     controls, throwBtn,
     setScore(rolls, info) {
@@ -61,6 +63,8 @@ export function createUI(root, { save, handlers }) {
         b.querySelector('.ftotal').textContent = f.total ?? '';
       });
       if (info) status.textContent = info.over ? 'Game over' : `Frame ${info.frame + 1} · ball ${info.ball + 1}`;
+      pill.textContent = info ? `${info.over ? 'Final' : `Frame ${info.frame + 1}`} · ${total(rolls)}` : 'Frame 1';
+      if (rolls.length) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
     },
     setControls(v, enabled = true) {
       for (const s of SLIDERS) {
@@ -86,7 +90,7 @@ export function createUI(root, { save, handlers }) {
       setTimeout(() => t.classList.add('out'), 4200);
       setTimeout(() => t.remove(), 4800);
     },
-    setBadge(n) { const b = lockerBtn.querySelector('.badge'); b.hidden = !n; b.textContent = n || ''; },
+    setBadge(n) { const b = menuBtn.querySelector('.badge'); b.hidden = !n; b.textContent = n || ''; },
     get modalOpen() { return menu.isOpen || !modal.hidden; },
     close() { menu.close(); if (!modal.hidden) { modal.hidden = true; modal.replaceChildren(); h.onPanel?.(); } },
 

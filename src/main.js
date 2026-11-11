@@ -13,6 +13,7 @@ import { createRunner } from './runner.js';
 import { createRigs } from './rigs.js';
 import { createNpc } from './npc.js';
 import { createSfx } from './sfx.js';
+import { createHearing } from './hearing.js';
 import { createMusic } from './music.js';
 import { createUI } from './ui.js';
 import { createDirector } from './director.js';
@@ -55,30 +56,17 @@ const alley = createAlley(GFX, scene, {
 const me = alley.lanes[CENTER];
 const myBall = alley.makeBall({ colors: ballColors(L0), design: L0.ballDesign });
 const player = createBowler(GFX, { ball: myBall, x: me.x });
-player.sound = (name) => sfx[name]?.(1);
 scene.add(player.group);
-const laneVol = (lane) => (lane.index === CENTER ? 1 : 0.16 / (1 + Math.abs(lane.index - CENTER) * 0.5));
 
 const ctx = {
   GFX, stage, scene, save, sfx, alley, me, myBall, player, audio: music.audio,
   rigs: createRigs(GFX, scene, stage), effects: createEffects(GFX, scene, { ground: { heightAt: () => 0 } }), announced: null,
 };
-function onRollEvent(e, lane) {
-  const vol = laneVol(lane ?? me);
-  switch (e.type) {
-    case 'ball-pin': sfx.ballPin(e.speed, vol); if (vol === 1) stage.shake = Math.max(stage.shake, Math.min(0.05, e.speed * 0.006)); break;
-    case 'pin': sfx.pin(e.speed, vol); break;
-    case 'pin-floor': sfx.pinFloor(e.speed, vol); break;
-    case 'gutter': sfx.gutter(vol); if (vol === 1) ctx.game.gutter = true; break;
-    case 'pit': sfx.pit(vol * (e.what === 'ball' ? 0.8 : 0.4)); break;
-    case 'land': sfx.land(e.speed, vol); break;
-    case 'rack': sfx.rack(vol); break;
-    case 'racking': sfx.pinsetter(vol); break;
-    default:
-  }
-}
-ctx.runner = createRunner(GFX, scene, me, { onEvent: (e) => onRollEvent(e, me) });
 ctx.director = createDirector(GFX, stage, ctx);
+const hearing = createHearing(ctx);
+ctx.hearing = hearing;
+ctx.runner = createRunner(GFX, scene, me, { onEvent: (e) => hearing.event(e, me) });
+player.sound = hearing.robot(player);
 const guide = createGuide(GFX, scene, me);
 const game = createGame(GFX, ctx);
 
@@ -123,6 +111,10 @@ function tick(dt) {
   ctx.director.update(dt);
   guide.update(save.data.settings.guide && game.phase === 'aim' && !ctx.ui.modalOpen ? game.throw : null);
   const { cam } = ctx.director;
+  hearing.listen();
+  const runners = [ctx.runner, ...npcs.map((n) => n.runner)];
+  hearing.rolls(runners);
+  hearing.piles(runners);
   ctx.rigs.update({ time, beat: beat * (ctx.rigs.boost > 0.05 ? 2 : 1), focus: [cam.look.x, 0.5, cam.look.z], flashing: save.data.settings.flashing });
   for (const n of npcs) n.update(dt, time, beat);
   ctx.effects.update(dt);
@@ -146,7 +138,7 @@ let next = 0;
 const timer = setInterval(() => {
   if (next >= order.length) { clearInterval(timer); return; }
   const lane = alley.lanes[order[next++]];
-  npcs.push(createNpc(GFX, scene, alley, lane, sfx, ctx.rigs, { onEvent: (e) => onRollEvent(e, e.lane ?? lane) }));
+  npcs.push(createNpc(GFX, scene, alley, lane, ctx.rigs, hearing, { onEvent: (e) => hearing.event(e, e.lane ?? lane) }));
 }, 700);
 
 /** For the console and for tests. */

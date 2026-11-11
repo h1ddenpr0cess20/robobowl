@@ -1,12 +1,12 @@
+import { createAlleySound } from './alley-sound.js';
+
 /**
  * The alley's sounds, made with Web Audio (the engine's `audio`): no samples. Every one takes a `vol` (0 to 1, far lanes
  * are quiet). Pin sounds are throttled, so a strike is a crash and not a wall of noise.
  */
 export function createSfx(audio) {
-  let rumble = null, hiss = null, room = null;
+  let room = null;
   audio.onWake((a) => {
-    rumble = a.loop({ filters: [{ type: 'bandpass', freq: 200, q: 0.8 }, { type: 'lowpass', freq: 900 }] });
-    hiss = a.loop({ filters: [{ type: 'bandpass', freq: 2600, q: 0.6 }, { type: 'highpass', freq: 1800 }] });
     // The room: a murmur of voices and the machines behind the pins.
     room = a.loop({ filters: [{ type: 'bandpass', freq: 520, q: 0.5 }, { type: 'lowpass', freq: 1300 }] });
     room.set({ gain: 0.03 });
@@ -30,47 +30,8 @@ export function createSfx(audio) {
   };
 
   const sfx = {
-    /** The ball's rumble down the boards: `speed` m/s (0 when it is not rolling); a gutter is hollower. */
-    roll(speed, { gutter = false, vol = 1 } = {}) {
-      const on = speed > 0.1;
-      rumble?.set({ gain: on ? Math.min(0.3, 0.03 + speed * 0.026) * vol : 0, filter: (gutter ? 90 : 150) + speed * 60 });
-      hiss?.set({ gain: on && !gutter ? Math.min(0.05, speed * 0.005) * vol : 0 });
-    },
-    land(speed, vol = 1) {
-      if (!live(vol)) return;
-      const k = Math.min(1, speed / 3);
-      audio.tone({ freq: 95, to: 42, length: 0.24, gain: 0.55 * k * vol, type: 'sine' });
-      audio.burst({ length: 0.1, freq: 700, gain: 0.35 * k * vol });
-      knock(0.5 * k * vol, 0.01, 0.6);
-    },
-    ballPin(speed, vol = 1) {
-      if (!live(vol) || !room4('ballpin', 4, 150)) return;
-      const k = Math.min(1, speed / 7);
-      audio.burst({ length: 0.18, type: 'bandpass', freq: rnd(1700, 2500), q: 1.4, gain: 0.55 * k * vol });
-      audio.tone({ freq: rnd(200, 260), to: 110, length: 0.16, gain: 0.4 * k * vol, type: 'triangle' });
-      knock(0.9 * k * vol, 0, 0.8);
-    },
-    pin(speed, vol = 1) {
-      if (!live(vol) || !room4('pin', 14, 120)) return;
-      knock(Math.min(1, speed / 4) * vol, rnd(0, 0.03), rnd(0.8, 1.25));
-    },
-    pinFloor(speed, vol = 1) {
-      if (!live(vol) || !room4('floor', 8, 150)) return;
-      audio.burst({ length: 0.08, freq: 1100, gain: Math.min(0.3, 0.1 * speed) * vol });
-      knock(0.3 * vol, 0, 0.6);
-    },
-    gutter(vol = 1) {
-      if (!live(vol)) return;
-      audio.burst({ length: 0.9, freq: 300, sweep: 90, gain: 0.32 * vol });
-      audio.tone({ freq: 110, to: 60, length: 0.9, gain: 0.22 * vol });
-    },
-    /** Into the pit behind the deck: a thud and a clatter of whatever fell in. */
-    pit(vol = 1) {
-      if (!live(vol)) return;
-      audio.burst({ length: 0.4, freq: 500, sweep: 120, gain: 0.5 * vol });
-      audio.tone({ freq: 80, to: 40, length: 0.4, gain: 0.4 * vol });
-      for (let i = 0; i < 3; i++) knock(0.35 * vol, 0.08 + i * 0.07, 0.55);
-    },
+    // The ball and the pins: alley-sound.js.
+    ...createAlleySound(audio),
     /** The sweep bar comes down and pushes the pins off the deck. */
     sweep(vol = 1) {
       if (!live(vol)) return;
