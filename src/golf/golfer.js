@@ -23,8 +23,8 @@ export const yawFor = (angle) => Math.PI / 2 - angle;
 /** The yaw of a golfer putting along `angle`: side-on to it, the target on its left. */
 export const stanceYaw = (angle) => -angle;
 
-/** The arms at the address, both hands on the grip (arm x y z, forearm x y z, hand x y z), the spine bent over; and carrying the putter at the side. */
-const ADDRESS = { spine: 0.92, knee: 0.24, apart: 0.14, roll: 2.73, R: [-0.84, 0, 0.76, -0.1, 0, 0, 1.25, 0, 0], L: [-1, 0, -0.83, 0.19, 0, 0, 1.33, 0, 0] };
+/** The right arm at the address (arm x y z, forearm x y z, hand x y z) and the spine bent over: the engine's two-handed grip brings the left hand to the club. And carrying the putter at the side. */
+const ADDRESS = { spine: 0.92, knee: 0.24, apart: 0.14, R: [-0.84, 0, 0.76, -0.1, 0, 0, 1.25, 0, 0] };
 const CARRY = { R: [-0.05, 0, 0.1, -0.12, 0, 0, 1.4, 0, 0] };
 
 /** The boxing moves of each hand, and how long each takes (seconds). */
@@ -53,14 +53,12 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     ballAt: [0, 0.6], strokeAt: null, fight: null, dropped: null,
   };
   const fx = { a: 0, phi: 0, reach: 0, free: false, hit: 0 };
-  const dummy = { group: new GFX.Group(), gripBounds: { bottom: 0, top: 0.1 }, handling: { hands: 'one-handed' } };
   // What the hand holds is a holder with the putter in it, so the putter can be turned about its own shaft in the grip.
   const held = { group: new GFX.Group(), gripBounds: putter.gripBounds, handling: { hands: 'one-handed' } };
   held.group.name = 'putter holder';
   held.group.add(putter.group);
   const rollTo = (a) => { me.roll = a; putter.group.rotation.set(0, a, 0); };
-  let solving = true;
-  let leftOn = false;
+  let twoHands = false;
 
   const lerpArr = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
   function setArm(k, S, v) {
@@ -68,49 +66,29 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     k.bone(`fore${S}`).rot.splice(0, 3, v[3], v[4], v[5]);
     k.bone(`hand${S}`).rot.splice(0, 3, v[6], v[7], v[8]);
   }
-  const pivotOf = (k, n) => k.pivots[k.index.get(n)];
-  const handPos = (k, S) => k.point(`hand${S}`, pivotOf(k, `hand${S}`));
-  /** Bends the left arm (shoulder swing and turn in, elbow) until the left wrist is at `target`: the hand follows the grip as the club swings. */
-  function solveLeft(k, target) {
-    const dof = [['armL', 0], ['armL', 2], ['foreL', 0]];
-    for (let it = 0; it < 4; it++) {
-      k.compute();
-      const p = handPos(k, 'L');
-      const r = [p[0] - target[0], p[1] - target[1], p[2] - target[2]];
-      if (Math.hypot(...r) < 0.003) break;
-      const J = dof.map(([n, i]) => {
-        const rot = k.bone(n).rot; rot[i] += 0.02; k.compute();
-        const q = handPos(k, 'L'); rot[i] -= 0.02;
-        return [(q[0] - p[0]) / 0.02, (q[1] - p[1]) / 0.02, (q[2] - p[2]) / 0.02];
-      });
-      // Damped least squares: (JᵀJ + λI) d = −Jᵀ r, a 3×3 solved by Cramer's rule.
-      const A = J.map((a, i) => J.map((b, j) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + (i === j ? 0.02 : 0)));
-      const b = J.map((a) => -(a[0] * r[0] + a[1] * r[1] + a[2] * r[2]));
-      const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-      const D = det3(A);
-      if (Math.abs(D) < 1e-12) break;
-      const d = [0, 1, 2].map((c) => det3(A.map((row, i) => row.map((v, j) => (j === c ? b[i] : v)))) / D);
-      dof.forEach(([n, i], j) => { k.bone(n).rot[i] += clamp(d[j], -0.3, 0.3); });
-    }
-    k.compute();
-  }
+  // The putter is a weapon as far as the hands go: held by its grip in the right hand while it is carried, and as a two-handed one at the
+  // address, when the engine's own two-handed grip puts the left hand on it below the right (a stance made with both hands: kendo's).
+  const grasp = (two) => {
+    if (two === twoHands && bot.held?.('R')) return;
+    twoHands = two;
+    held.handling = { hands: two ? 'two-handed' : 'one-handed' };
+    bot.hold(held, { hand: 'R', how: 'grip', grip: 0.2 });
+  };
+  /** The pose at the address: the two-handed stance, with the arms and back put to a putting stance by `after`. */
+  const stancePose = (t) => bot.pose({ clip: 'attack', t: 0.45, time: t });
   bot.setStyle({
-    dance: 'disco', stance: 'boxing',
+    dance: 'disco', stance: 'kendo', attack: 'slash',
     after(k) {
       if (fx.free) return;
       const a = fx.a, phi = fx.phi;
       // The right hand always has the club: at the side, or at the address (and through the swing).
-      // (Side-on, the swing is the arms rocking across in front of the body, toward the target and back, both together.)
+      // (Side-on, the swing is the arms rocking across in front of the body, toward the target and back: the left hand follows the right on the grip.)
       const addr = [...ADDRESS.R];
       addr[0] += fx.reach; addr[2] += phi;
       setArm(k, 'R', lerpArr(CARRY.R, addr, a));
-      if (a > 0.02) {
-        const l = [...ADDRESS.L];
-        l[0] += fx.reach; l[2] += phi;
-        const now = ['armL', 'foreL', 'handL'].flatMap((n) => Array.from(k.bone(n).rot));
-        setArm(k, 'L', lerpArr(now, l, a));
-      }
       if (a > 0) {
+        // (The weapon clip turns the upper body into its swing: put it square, then bend over the ball.)
+        for (const n of ['hips', 'chest', 'neck', 'head']) { const r = k.bone(n).rot; r[1] = mix(r[1], 0, a); r[2] = mix(r[2], 0, a); }
         k.turn('spine', ADDRESS.spine * a, 0, 0);
         // Knees bent, the feet kept on the floor.
         const c = ADDRESS.knee * a;
@@ -121,38 +99,24 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
           k.bone(`thigh${S}`).rot[2] = m * apart; k.bone(`foot${S}`).rot[2] = -m * apart;
         }
         plant(k);
-        // The left hand stays on the grip below the right whatever the arms are doing.
-        if (a > 0.9 && me.leftOffset && solving) {
-          k.compute();
-          const r = handPos(k, 'R');
-          solveLeft(k, [r[0] + me.leftOffset[0], r[1] + me.leftOffset[1], r[2] + me.leftOffset[2]]);
-        }
       }
     },
   });
   // The putter is in the right hand to start with.
-  bot.hold(held, { hand: 'R', how: 'grip', grip: 0.2 });
-
-  const setLeft = (on) => {
-    if (on === leftOn) return;
-    leftOn = on;
-    if (on) bot.hold(dummy, { hand: 'L', how: 'grip', grip: 0.05 });
-    else bot.release('L');
-  };
+  grasp(false);
 
   // ——— where the ball sits, and how the robot must be placed so the club's face is on it.
   function measure() {
     const prior = { x: group.position.x, y: group.position.y, z: group.position.z, ry: group.rotation.y, a: fx.a, phi: fx.phi, reach: fx.reach };
     group.position.set(0, 0, 0); group.rotation.y = 0;
     fx.a = 1; fx.phi = 0;
-    solving = false; me.leftOffset = null;
-    setLeft(true);
+    grasp(true);
     const normalOf = () => {
       const n = new GFX.Vector3(0, 0, 1).transformDirection(putter.face.matrixWorld);
       return n;
     };
     const probe = () => {
-      bot.pose({ clip: 'idle', t: 0, time: 0 });
+      stancePose(0);
       group.updateMatrixWorld(true);
       putter.group.updateMatrixWorld(true);
       return new GFX.Vector3(...putter.sole).applyMatrix4(putter.group.matrixWorld);
@@ -179,13 +143,8 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     me.ballAt = [face.x + (normal.x / n) * 0.027, face.z + (normal.z / n) * 0.027];
     me.faceTurn = Math.atan2(normal.x, normal.z);
     me.sole = [sole.x, sole.y, sole.z];
-    // Where the left wrist is, from the right, with the arms as written: the hand to keep there.
-    const pr = bot.point('handR', bot.skeleton.pivots[bot.skeleton.index.get('handR')]);
-    const pl = bot.point('handL', bot.skeleton.pivots[bot.skeleton.index.get('handL')]);
-    me.leftOffset = [pl[0] - pr[0], pl[1] - pr[1], pl[2] - pr[2]];
     // Put everything back as it was.
-    solving = true;
-    setLeft(false);
+    grasp(false);
     group.position.set(prior.x, prior.y, prior.z); group.rotation.y = prior.ry;
     fx.a = prior.a; fx.phi = prior.phi;
   }
@@ -203,7 +162,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
   me.place = (x, z, yaw = me.face) => {
     group.position.set(x, 0, z);
     me.face = yaw; group.rotation.y = yaw;
-    me.state = 'idle'; me.target = null; fx.a = 0; fx.phi = 0; setLeft(false);
+    me.state = 'idle'; me.target = null; fx.a = 0; fx.phi = 0; grasp(false);
   };
   /** Walks (or runs) to (x, z), then turns to face `yaw` (or keeps the way it was going), and calls `onArrive`. */
   me.walkTo = (x, z, { yaw = null, run = false, onArrive = null } = {}) => {
@@ -211,7 +170,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     me.onArrive = onArrive;
     me.state = 'walk';
     me.walkT = 0;
-    fx.a = 0; setLeft(false);
+    fx.a = 0; grasp(false);
   };
   me.facing = (x, z) => { me.lookAt = { x, z }; };
 
@@ -261,7 +220,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
   /** Puts the putter down on the ground by the robot's feet, to fight; `onDropped` is not needed: it is done at once. */
   me.dropPutter = (scene) => {
     if (me.dropped) return;
-    bot.release('R'); bot.release('L'); leftOn = false;
+    bot.release('R'); bot.release('L'); twoHands = false;
     const yaw = me.face + (Math.random() - 0.5) * 1.6;
     putter.group.matrixAutoUpdate = true;
     putter.group.scale.set(1, 1, 1);
@@ -279,7 +238,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     held.group.add(putter.group);
     putter.group.position.set(0, 0, 0);
     rollTo(me.roll);
-    bot.hold(held, { hand: 'R', how: 'grip', grip: 0.2 });
+    grasp(false);
   };
   /** Squares up to a fight, a fist-fight's distance from `at`. `style.lead` is the hand forward. */
   me.stance = () => {
@@ -321,7 +280,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
     me.state = 'react';
     me.celebrate = { kind, t: 0 };
     if (dance) me.dance = dance;
-    fx.a = 0; setLeft(false); fx.free = false;
+    fx.a = 0; grasp(false); fx.free = false;
   };
 
   function update(dt, time) {
@@ -351,7 +310,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
           const tg = me.target;
           if (tg.yaw !== null) { me.face = tg.yaw; group.rotation.y = tg.yaw; }
           me.target = null;
-          if (tg.address) { me.state = 'settle'; me.settleT = 0; setLeft(true); } else me.state = 'idle';
+          if (tg.address) { me.state = 'settle'; me.settleT = 0; grasp(true); } else me.state = 'idle';
           const done = me.onArrive; me.onArrive = null; done?.();
         }
         break;
@@ -360,13 +319,13 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
         // Bending to the ball and bringing the other hand to the grip.
         me.settleT += dt;
         fx.a = smooth(me.settleT / 0.55);
-        bot.pose({ clip: 'idle', t, time: t });
+        stancePose(t);
         if (me.settleT >= 0.55) { me.state = 'address'; me.sound?.('servo'); }
         break;
       }
       case 'address': {
         fx.a = 1; fx.phi = 0;
-        bot.pose({ clip: 'idle', t, time: t });
+        stancePose(t);
         break;
       }
       case 'stroke': {
@@ -381,7 +340,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
           fx.phi = s.end * (1 - smooth((after - s.hold) / s.ease));
         }
         if (!s.fired && T >= s.cross) { s.fired = true; s.onImpact?.(); }
-        bot.pose({ clip: 'idle', t, time: t });
+        stancePose(t);
         if (T >= s.back + s.pause + s.fwd + s.hold + s.ease) {
           fx.phi = 0;
           const done = s.onDone;
@@ -427,8 +386,8 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
   /** Stops celebrating and stands with the putter again. */
   me.settle = () => {
     if (me.state === 'react') { me.state = 'idle'; me.celebrate = null; }
-    fx.free = false; fx.a = 0; setLeft(false);
-    if (!me.dropped) { bot.hold(held, { hand: 'R', how: 'grip', grip: 0.2 }); }
+    fx.free = false; fx.a = 0; grasp(false);
+    if (!me.dropped) grasp(false);
   };
 
   /** Applies a look (the robot's finish) as the locker gives it. */
