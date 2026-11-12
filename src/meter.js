@@ -6,13 +6,13 @@
 import { THROW_LIMITS } from './lane.js';
 
 /** `period`: seconds for one sweep out and back (the default, Easy). `perfect`, `good`: half-widths around the mark, as a fraction of the range. `grace`: presses this soon after the start are ignored (a double click is not a throw). */
-export const METER = Object.freeze({ period: 1.8, perfect: 0.05, good: 0.12, grace: 0.2 });
+export const METER = Object.freeze({ period: 1.2, perfect: 0.05, good: 0.12, grace: 0.2 });
 
 /** The difficulty levels, in the order the menu shows them. Each sets how long the needle takes to sweep out and back. */
 export const DIFFICULTIES = Object.freeze([
   { id: 'easy', name: 'Easy', period: METER.period },
-  { id: 'normal', name: 'Normal', period: 1.35 },
-  { id: 'hard', name: 'Hard', period: 0.95 },
+  { id: 'normal', name: 'Normal', period: 0.8 },
+  { id: 'hard', name: 'Hard', period: 0.5 },
 ]);
 
 /** The sweep period for a difficulty id; an unknown id is played as Easy. */
