@@ -7,7 +7,7 @@ import { position, total } from './scoring.js';
 import { addBall, addGame, countTurkeys } from './progress.js';
 import { announceUnlocks } from './loadout.js';
 import { clamp, damp } from './util.js';
-import { fromSpeed, judge, METER, SWEET, sweep, toSpeed } from './meter.js';
+import { fromSpeed, judge, METER, periodFor, SWEET, sweep, toSpeed } from './meter.js';
 import { CONFETTI } from 'madness-engine/effects';
 
 export function createGame(GFX, ctx) {
@@ -79,7 +79,8 @@ export function createGame(GFX, ctx) {
     if (game.phase === 'meter') { lockMeter(); return; }
     if (game.phase !== 'aim' || ui.modalOpen || game.over) return;
     game.phase = 'meter';
-    game.meter = { t: 0, value: 0 };
+    // The difficulty sets how fast the needle sweeps; it is read once, as the meter starts.
+    game.meter = { t: 0, value: 0, period: periodFor(ctx.save.data.settings.difficulty) };
     ui.setMeterMark(fromSpeed(game.throw.speed));
     ui.setMeter(0);
     game.sync();
@@ -163,7 +164,7 @@ export function createGame(GFX, ctx) {
     if (game.phase === 'aim' || game.phase === 'meter') {
       // The robot slides along the foul line to where you have set the ball.
       player.setOffset(player.offset + (game.throw.x - player.releaseDx - player.offset) * damp(10, dt));
-      if (game.phase === 'meter') { game.meter.t += dt; game.meter.value = sweep(game.meter.t); ctx.ui.setMeter(game.meter.value); }
+      if (game.phase === 'meter') { game.meter.t += dt; game.meter.value = sweep(game.meter.t, game.meter.period); ctx.ui.setMeter(game.meter.value); }
     } else if (game.phase === 'roll') {
       if (runner.state === 'settled') afterRoll();
     } else if (game.phase === 'react') {

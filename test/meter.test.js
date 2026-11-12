@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { METER, sweep, judge, toSpeed, fromSpeed } from '../src/meter.js';
+import { METER, DIFFICULTIES, periodFor, sweep, judge, toSpeed, fromSpeed } from '../src/meter.js';
 import { THROW_LIMITS } from '../src/lane.js';
 
 test('the needle sweeps out and back between 0 and 1', () => {
@@ -33,4 +33,19 @@ test('far from the mark is too soft or too hard', () => {
   assert.equal(judge(0.1, 0.6).grade, 'soft');
   assert.equal(judge(0.95, 0.6).grade, 'hard');
   assert.equal(judge(0.1, 0.6).value, 0.1);
+});
+
+test('a shorter period sweeps faster, and the default is the Easy period', () => {
+  assert.equal(sweep(0.5, 1), 1, 'half of a one-second sweep is the top');
+  assert.ok(Math.abs(sweep(METER.period / 2) - sweep(METER.period / 2, METER.period)) < 1e-9);
+  assert.ok(Math.abs(sweep(0.9, 1.8) - sweep(0.45, 0.9)) < 1e-9, 'both are half way through their sweep');
+  assert.equal(periodFor('easy'), METER.period);
+  assert.ok(periodFor('normal') < periodFor('easy'));
+  assert.ok(periodFor('hard') < periodFor('normal'));
+});
+
+test('each difficulty is a level in the menu, and an unknown one plays as Easy', () => {
+  assert.deepEqual(DIFFICULTIES.map((d) => d.id), ['easy', 'normal', 'hard']);
+  assert.equal(periodFor('impossible'), periodFor('easy'));
+  assert.equal(periodFor(undefined), periodFor('easy'));
 });
