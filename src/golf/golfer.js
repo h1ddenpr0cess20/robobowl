@@ -5,7 +5,8 @@
  * putters are dropped on the ground and it boxes: the engine's boxing stance and punches, the clips for being hit and knocked out.
  *
  * Everything is placed in the world's own coordinates (x, z in metres, the robot facing the way `yaw` turns it: yaw 0 faces +z).
- * A shot's direction is the physics' angle: 0 along +x, π/2 along +z; the robot's yaw for it is π/2 − angle.
+ * A shot's direction is the physics' angle: 0 along +x, π/2 along +z. A golfer stands side-on to the line of the putt, the ball
+ * in front of its toes and the target on its left, so its yaw is −angle; the club swings along the line, as a pendulum from the shoulders.
  */
 import { createRobot } from 'madness-engine/people';
 import { plant } from 'madness-engine/people/human/martial';
@@ -19,9 +20,11 @@ const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The yaw that faces the way a shot of `angle` goes. */
 export const yawFor = (angle) => Math.PI / 2 - angle;
+/** The yaw of a golfer putting along `angle`: side-on to it, the target on its left. */
+export const stanceYaw = (angle) => -angle;
 
 /** The arms at the address, both hands on the grip (arm x y z, forearm x y z, hand x y z), the spine bent over; and carrying the putter at the side. */
-const ADDRESS = { spine: 0.97, knee: 0.11, R: [-0.89, 0, 0.74, -0.33, 0, 0, 1.33, 0, 0], L: [-1, 0, -1.21, -0.11, 0, 0, 1.41, 0, 0] };
+const ADDRESS = { spine: 0.92, knee: 0.24, apart: 0.14, roll: 2.73, R: [-0.84, 0, 0.76, -0.1, 0, 0, 1.25, 0, 0], L: [-1, 0, -0.83, 0.19, 0, 0, 1.33, 0, 0] };
 const CARRY = { R: [-0.05, 0, 0.1, -0.12, 0, 0, 1.4, 0, 0] };
 
 /** The boxing moves of each hand, and how long each takes (seconds). */
@@ -97,12 +100,13 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
       if (fx.free) return;
       const a = fx.a, phi = fx.phi;
       // The right hand always has the club: at the side, or at the address (and through the swing).
+      // (Side-on, the swing is the arms rocking across in front of the body, toward the target and back, both together.)
       const addr = [...ADDRESS.R];
-      addr[0] += fx.reach - phi; addr[6] -= phi * 0.45;
+      addr[0] += fx.reach; addr[2] += phi;
       setArm(k, 'R', lerpArr(CARRY.R, addr, a));
       if (a > 0.02) {
         const l = [...ADDRESS.L];
-        l[0] += fx.reach - phi; l[6] -= phi * 0.45;
+        l[0] += fx.reach; l[2] += phi;
         const now = ['armL', 'foreL', 'handL'].flatMap((n) => Array.from(k.bone(n).rot));
         setArm(k, 'L', lerpArr(now, l, a));
       }
@@ -110,7 +114,12 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
         k.turn('spine', ADDRESS.spine * a, 0, 0);
         // Knees bent, the feet kept on the floor.
         const c = ADDRESS.knee * a;
-        for (const S of ['L', 'R']) { k.bone(`thigh${S}`).rot[0] = -c; k.bone(`shin${S}`).rot[0] = 2 * c; k.bone(`foot${S}`).rot[0] = -c; }
+        // Feet shoulder-width apart, flat.
+        const apart = ADDRESS.apart * a;
+        for (const [S, m] of [['L', 1], ['R', -1]]) {
+          k.bone(`thigh${S}`).rot[0] = -c; k.bone(`shin${S}`).rot[0] = 2 * c; k.bone(`foot${S}`).rot[0] = -c;
+          k.bone(`thigh${S}`).rot[2] = m * apart; k.bone(`foot${S}`).rot[2] = -m * apart;
+        }
         plant(k);
         // The left hand stays on the grip below the right whatever the arms are doing.
         if (a > 0.9 && me.leftOffset && solving) {
@@ -148,8 +157,8 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
       putter.group.updateMatrixWorld(true);
       return new GFX.Vector3(...putter.sole).applyMatrix4(putter.group.matrixWorld);
     };
-    // The roll that turns the face to look straight ahead (+z); then the reach that puts the sole of the head on the floor; each again, as they affect one another.
-    const headingAt = (roll) => { rollTo(roll); probe(); const n = normalOf(); return Math.abs(wrapPi(Math.atan2(n.x, n.z))); };
+    // The roll that turns the face to look to the robot's left (+x), along the line of the putt; then the reach that puts the sole of the head on the floor; each again, as they affect one another.
+    const headingAt = (roll) => { rollTo(roll); probe(); const n = normalOf(); return Math.abs(wrapPi(Math.atan2(n.x, n.z) - Math.PI / 2)); };
     const bestOf = (from, to, step, score) => {
       let best = { v: from, e: Infinity };
       for (let v = from; v <= to; v += step) { const e = score(v); if (e < best.e) best = { v, e }; }
@@ -208,7 +217,7 @@ export function createGolfer(GFX, { finish = {}, putter: putterOptions = {}, det
 
   /** The robot's position for the ball at (bx, bz) to be on the club's face, the shot going along `angle`. */
   me.addressSpot = (bx, bz, angle) => {
-    const yaw = yawFor(angle), c = Math.cos(yaw), s = Math.sin(yaw);
+    const yaw = stanceYaw(angle), c = Math.cos(yaw), s = Math.sin(yaw);
     // A point (px, pz) of the robot's frame is at root + (px c + pz s, −px s + pz c) in the world.
     const [px, pz] = me.ballAt;
     return { x: bx - (px * c + pz * s), z: bz - (-px * s + pz * c), yaw };
