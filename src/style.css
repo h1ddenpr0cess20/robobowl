@@ -172,3 +172,18 @@ input[type=range] { width: 100%; accent-color: var(--cyan); height: 26px; margin
 .custom { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 10px; padding: 10px 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; }
 .pick { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--dim); }
 .pick input[type=color] { width: 54px; height: 34px; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; background: none; padding: 0; cursor: pointer; }
+
+/* The power meter: in the controls' place while the needle swings. */
+.meter { display: none; flex: 1; gap: 6px; background: none; border: 0; padding: 0; text-align: left; min-width: 0; }
+.controls.metering .sliders { display: none; }
+.controls.metering .meter { display: grid; }
+.meter .sl small { font-size: 11px; color: var(--gold); }
+.track { position: relative; height: 32px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, #2de2ff, #a23aff 55%, #ff2d95); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.track .good, .track .perfect { position: absolute; top: 0; bottom: 0; }
+.track .good { left: calc(var(--t) - var(--good) / 2); width: var(--good); background: rgba(255, 210, 100, .32); }
+.track .perfect { left: calc(var(--t) - var(--perfect) / 2); width: var(--perfect); background: var(--gold); box-shadow: 0 0 14px 2px rgba(255, 210, 100, .85); }
+.needle { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; margin-left: -2px; background: #fff; border-radius: 2px; box-shadow: 0 0 10px 2px #fff; }
+.banner.power { font-size: clamp(28px, 7vw, 64px); color: var(--cyan); text-shadow: 0 0 16px var(--cyan); }
+.banner.power.perfect { color: var(--gold); text-shadow: 0 0 20px #ff8a00, 0 0 40px #ff8a00; }
+.banner.power.off { color: var(--dim); text-shadow: 0 0 14px #000; }
+@media (max-height: 520px) and (orientation: landscape) { .track { height: 20px; } .meter .sl small { display: none; } }

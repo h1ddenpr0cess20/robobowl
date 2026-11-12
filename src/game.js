@@ -1,18 +1,20 @@
 /**
  * The player's game: aiming, the throw, the roll, the reaction, the sweep and the next ball, as a small state machine
- * (`phase`: aim → deliver → roll → react → sweep → aim … → over).
+ * (`phase`: aim → [meter →] deliver → roll → react → sweep → aim … → over).
  */
 import { aimAngle, SPOTS, THROW_LIMITS } from './lane.js';
 import { position, total } from './scoring.js';
 import { addBall, addGame, countTurkeys } from './progress.js';
 import { announceUnlocks } from './loadout.js';
 import { clamp, damp } from './util.js';
+import { fromSpeed, judge, METER, sweep, toSpeed } from './meter.js';
 import { CONFETTI } from 'madness-engine/effects';
 
 export function createGame(GFX, ctx) {
   const game = {
     rolls: [], phase: 'aim', t: 0, throw: { x: 0.2, angle: 0, speed: 8.2, hook: -0.3 }, standing: Array(10).fill(true),
     gutter: false, announced: new Set(), over: false, fresh: [], pending: null,
+    meter: { t: 0, value: 0 },
   };
   ctx.game = game;
   // The starting aim is a fair ball but not the pocket: finding the pocket is the game.
@@ -21,7 +23,11 @@ export function createGame(GFX, ctx) {
   const papers = CONFETTI.map((c) => new GFX.MeshBasicMaterial({ color: new GFX.Color(c), side: GFX.DoubleSide }));
 
   /** Puts the sliders and the throw button in step with the throw and with whether you may aim (called as a panel opens or closes, and as the phase changes). */
-  game.sync = () => ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over);
+  game.sync = () => {
+    // A panel opening over the power meter calls the throw off.
+    if (game.phase === 'meter' && (ctx.ui.modalOpen || game.over)) game.phase = 'aim';
+    ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over, game.phase === 'meter');
+  };
 
   game.autoAim = () => {
     if (game.phase !== 'aim') return;
@@ -67,12 +73,38 @@ export function createGame(GFX, ctx) {
     ctx.ui.setScore(game.rolls, position(game.rolls));
   };
 
+  /** The Throw button: with the power meter on, the first press starts the meter and the second stops it and throws. */
   game.throwBall = () => {
-    const { ui, player, runner, me, myBall, director, scene } = ctx;
+    const { ui, save } = ctx;
+    if (game.phase === 'meter') { lockMeter(); return; }
     if (game.phase !== 'aim' || ui.modalOpen || game.over) return;
+    if (!save.data.settings.meter) { deliver(game.throw.speed); return; }
+    game.phase = 'meter';
+    game.meter = { t: 0, value: 0 };
+    ui.setMeterMark(fromSpeed(game.throw.speed));
+    ui.setMeter(0);
+    game.sync();
+  };
+
+  /** Calls off the meter (Esc): back to aiming, nothing thrown. */
+  game.cancelMeter = () => { if (game.phase === 'meter') { game.phase = 'aim'; game.sync(); } };
+
+  function lockMeter() {
+    const { ui, sfx } = ctx;
+    if (game.meter.t < METER.grace) return;
+    const r = judge(game.meter.value, fromSpeed(game.throw.speed));
+    const say = { perfect: ['PERFECT POWER', 'power perfect'], good: ['Good power', 'power'], soft: ['Too soft', 'power off'], hard: ['Too hard', 'power off'] }[r.grade];
+    ui.banner(say[0], say[1]);
+    if (r.grade === 'perfect') sfx.spare(); else sfx.click();
+    deliver(toSpeed(r.value));
+  }
+
+  /** Lets the ball go at `speed` from where the throw was set. */
+  function deliver(speed) {
+    const { ui, player, runner, myBall, director, scene } = ctx;
     game.phase = 'deliver';
     director.mode = 'deliver';
-    const th = { ...game.throw };
+    const th = { ...game.throw, speed };
     // However fast it was pressed, the ball is let go from where you set it.
     player.setOffset(th.x - player.releaseDx);
     game.sync();
@@ -83,7 +115,7 @@ export function createGame(GFX, ctx) {
       game.phase = 'roll';
       director.mode = 'roll';
     });
-  };
+  }
 
   /** The ball has settled: score it, and react. */
   function afterRoll() {
@@ -129,9 +161,10 @@ export function createGame(GFX, ctx) {
   game.update = (dt, time) => {
     const { player, runner } = ctx;
     game.t += dt;
-    if (game.phase === 'aim') {
+    if (game.phase === 'aim' || game.phase === 'meter') {
       // The robot slides along the foul line to where you have set the ball.
       player.setOffset(player.offset + (game.throw.x - player.releaseDx - player.offset) * damp(10, dt));
+      if (game.phase === 'meter') { game.meter.t += dt; game.meter.value = sweep(game.meter.t); ctx.ui.setMeter(game.meter.value); }
     } else if (game.phase === 'roll') {
       if (runner.state === 'settled') afterRoll();
     } else if (game.phase === 'react') {

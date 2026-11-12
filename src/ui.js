@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { createMenu } from './menu.js';
 import { frames, marks, total } from './scoring.js';
+import { METER } from './meter.js';
 
 export const SLIDERS = [
   { key: 'x', label: 'Position', min: -0.46, max: 0.46, step: 0.005, keys: '← →' },
@@ -31,9 +32,15 @@ export function createUI(root, { save, handlers }) {
     inputs[s.key + 'Out'] = out;
     return el('label', { class: 'slider' }, el('span', { class: 'sl' }, s.label, el('kbd', {}, s.keys)), input, out);
   });
-  const throwBtn = el('button', { class: 'throw', onClick: () => h.onThrow() }, 'THROW', el('kbd', {}, 'Space'));
+  const throwLabel = el('span', {}, 'THROW');
+  const throwBtn = el('button', { class: 'throw', onClick: () => h.onThrow() }, throwLabel, el('kbd', {}, 'Space'));
+  // The power meter takes the sliders' place while it swings: tap it (or press Space) to stop it on the gold mark.
+  const needle = el('i', { class: 'needle' });
+  const track = el('div', { class: 'track', style: `--good:${METER.good * 200}%;--perfect:${METER.perfect * 200}%;--t:50%` }, el('i', { class: 'good' }), el('i', { class: 'perfect' }), needle);
+  const meter = el('button', { class: 'meter', 'aria-label': 'Power meter: stop it on the gold mark', onClick: () => h.onThrow() },
+    el('span', { class: 'sl' }, 'Power', el('small', {}, 'Stop the needle on the gold')), track);
   const autoBtn = el('button', { class: 'pill auto', title: 'Aim at the pocket (T)', onClick: () => h.onAutoAim() }, 'Auto-aim', el('kbd', {}, 'T'));
-  const controls = el('div', { class: 'controls' }, el('div', { class: 'sliders' }, sliders), el('div', { class: 'buttons' }, autoBtn, throwBtn));
+  const controls = el('div', { class: 'controls' }, el('div', { class: 'sliders' }, sliders), meter, el('div', { class: 'buttons' }, autoBtn, throwBtn));
 
   // ——— the buttons
   const mute = el('button', { class: 'icon', title: 'Sound (M)', onClick: () => h.onToggle('muted') }, '♪');
@@ -66,17 +73,22 @@ export function createUI(root, { save, handlers }) {
       pill.textContent = info ? `${info.over ? 'Final' : `Frame ${info.frame + 1}`} · ${total(rolls)}` : 'Frame 1';
       if (rolls.length) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
     },
-    setControls(v, enabled = true) {
+    setControls(v, enabled = true, metering = false) {
       for (const s of SLIDERS) {
         inputs[s.key].value = v[s.key];
         const val = v[s.key];
         inputs[s.key + 'Out'].textContent = s.key === 'x' ? `${(val * 100).toFixed(0)} cm` : s.key === 'angle' ? `${(val * 57.3).toFixed(1)}°` : s.key === 'speed' ? `${(val * 2.237).toFixed(0)} mph` : `${val < -0.05 ? '⟲' : val > 0.05 ? '⟳' : ''} ${Math.abs(val * 100).toFixed(0)}%`;
         inputs[s.key].disabled = !enabled;
       }
-      throwBtn.disabled = !enabled;
+      throwBtn.disabled = !enabled && !metering;
+      throwLabel.textContent = metering ? 'STOP' : 'THROW';
       autoBtn.disabled = !enabled;
-      controls.classList.toggle('off', !enabled);
+      controls.classList.toggle('metering', metering);
+      controls.classList.toggle('off', !enabled && !metering);
     },
+    /** Where the gold mark sits on the power meter, and where the needle is (both 0 to 1). */
+    setMeterMark(t) { track.style.setProperty('--t', `${t * 100}%`); },
+    setMeter(v) { needle.style.left = `${v * 100}%`; },
     setMuted(m) { mute.textContent = m ? '✕' : '♪'; mute.classList.toggle('muted', m); },
     banner(text, kind = '') {
       banner.className = `banner show ${kind}`;
