@@ -17,6 +17,8 @@ const TREE = [
   { group: 'Ball', entries: ['ballPalette', 'ballDesign'] },
   { group: 'Pins', entries: ['pinPalette', 'pinDesign'] },
   { group: 'Venue', entries: ['wood_lane', 'rig'] },
+  { group: 'Putter', entries: ['putterHead', 'putterMetal', 'putterShaft', 'putterGrip', 'putterGlow'] },
+  { group: 'Golf', entries: ['golfBall'] },
 ];
 const bySlot = (slot) => SECTIONS.find((s) => s.slot === slot);
 const entryOf = (e) => (typeof e === 'string' ? { id: e, title: bySlot(e).title, slots: [e] } : e);
@@ -24,8 +26,8 @@ const SHELL_LABELS = { resin: 'Resin', metal: 'Metal', wood: 'Wood' };
 
 const swatchOf = (slot, item) => {
   if (slot === 'resin' || slot === 'trim') return RESIN_COLORS[item.id] ?? item.id;
-  if (slot === 'accent') return item.id;
-  if (slot === 'metal' || slot === 'frame') return METALS[item.id]?.color;
+  if (slot === 'accent' || slot === 'putterGrip' || slot === 'putterGlow' || slot === 'golfBall') return item.id;
+  if (slot === 'metal' || slot === 'frame' || slot === 'putterMetal' || slot === 'putterShaft') return METALS[item.id]?.color;
   if (slot === 'wood' || slot === 'wood_lane') { const w = WOOD_SPECIES[item.id]; return w ? `rgb(${w.base.join(',')})` : null; }
   return null;
 };

@@ -172,3 +172,40 @@ input[type=range] { width: 100%; accent-color: var(--cyan); height: 26px; margin
 .custom { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 10px; padding: 10px 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; }
 .pick { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--dim); }
 .pick input[type=color] { width: 54px; height: 34px; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; background: none; padding: 0; cursor: pointer; }
+
+/* ——— Glow Golf: the same panels, the same neon, for the scorecard, the waiting bar and the fight. */
+[hidden] { display: none !important; }
+.scoreboard.golf { right: 190px; max-width: 760px; }
+.ginfo { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 6px; font-size: 15px; white-space: nowrap; overflow: hidden; }
+.ginfo b { font-size: 17px; color: var(--cyan); }
+.ginfo .par { margin-left: auto; color: var(--gold); font-weight: 700; }
+.gcard { overflow-x: auto; }
+.gcard table { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.gcard th, .gcard td { text-align: center; font-size: 13px; padding: 3px 0; background: rgba(255,255,255,.04); border-radius: 4px; min-width: 0; }
+.gcard th { color: var(--dim); font-size: 11px; font-weight: 600; background: transparent; }
+.gcard .nm { text-align: left; width: 74px; padding-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; }
+.gcard .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 6px currentColor; }
+.gcard .now { box-shadow: inset 0 0 0 1px var(--cyan); background: rgba(57,208,255,.12); }
+.gcard th.now { background: rgba(57,208,255,.2); color: var(--text); }
+.gcard tr.par td { color: var(--dim); }
+.gcard tr.active .nm { color: var(--cyan); font-weight: 700; }
+.gcard tr.you .nm { font-weight: 700; }
+.gcard td.under { color: var(--cyan); font-weight: 700; } .gcard td.over { color: var(--pink); } .gcard td.ace { color: var(--gold); font-weight: 900; text-shadow: 0 0 8px #ff8a00; }
+.gcard td.tot { font-weight: 800; }
+.gcard em { color: var(--dim); font-style: normal; }
+.controls.waiting { justify-content: space-between; }
+.controls.waiting .wtext { flex: 1; font-weight: 600; color: var(--text); }
+.controls.waiting .buttons, .controls.brawl .buttons { flex-direction: row; }
+.pill.on { background: var(--cyan); color: #04121a; border-color: var(--cyan); }
+.sliders.two { grid-template-columns: repeat(2, 1fr); }
+.controls .buttons { display: flex; gap: 8px; align-items: center; }
+.brawlbars { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(620px, calc(100% - 24px)); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(8px); pointer-events: none; z-index: 2; }
+.hp b { font-size: 12px; letter-spacing: .14em; color: var(--dim); }
+.hp .bar { height: 14px; border-radius: 7px; margin-top: 4px; overflow: hidden; background: rgba(255,255,255,.1); }
+.hp .bar i { display: block; height: 100%; background: linear-gradient(90deg, #39d0ff, #4dff88); transition: width .2s; }
+.hp.foe .bar i { background: linear-gradient(90deg, #ff3fa4, #ffb02e); }
+.hp.foe { text-align: right; } .hp.foe .bar { transform: scaleX(-1); }
+.controls.brawl { justify-content: space-between; }
+.throw.punch { min-width: 130px; padding: 18px 18px; }
+.pill.block:active { background: var(--cyan); color: #04121a; }
+@media (max-height: 480px) { .ginfo { display: none; } .gcard th, .gcard td { font-size: 11px; } }

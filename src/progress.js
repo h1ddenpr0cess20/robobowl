@@ -12,6 +12,7 @@ export const SAVE_KEY = 'robobowl.v1';
 export const STATS = Object.freeze({
   pins: 'pins knocked down', strikes: 'strikes', spares: 'spares', games: 'games finished', turkeys: 'turkeys (3 strikes in a row)',
   best: 'a best game of', perfects: 'perfect games', gutters: 'gutter balls',
+  holes: 'holes of Glow Golf played', aces: 'holes in one', birdies: 'birdies (or better)', rounds: 'rounds of Glow Golf finished', brawls: 'fights won',
 });
 
 const at = (stat, value) => ({ stat, value });
@@ -31,6 +32,11 @@ export function describe(req) {
     case 'best': return `Score ${value} in a game`;
     case 'perfects': return 'Bowl a perfect 300';
     case 'gutters': return `Throw ${s(value, 'gutter ball', 'gutter balls')}`;
+    case 'holes': return `Finish ${s(value, 'hole', 'holes')} of Glow Golf`;
+    case 'aces': return `Make ${s(value, 'hole in one', 'holes in one')}`;
+    case 'birdies': return `Sink ${s(value, 'birdie', 'birdies')} or better`;
+    case 'rounds': return `Finish ${s(value, 'round', 'rounds')} of Glow Golf`;
+    case 'brawls': return `Win ${s(value, 'fight', 'fights')}`;
     default: return `${stat} ${value}`;
   }
 }
@@ -108,6 +114,30 @@ export const RIGS = [
   { id: 'cosmic', name: 'Full cosmic', blurb: 'Everything at once', req: at('turkeys', 3) },
 ];
 
+// ——— the putter, the golf ball and the glow: earned on the course.
+export const PUTTER_HEADS = [
+  { id: 'blade', name: 'Blade', blurb: 'A classic blade with a flange behind it', req: free },
+  { id: 'mallet', name: 'Mallet', blurb: 'A deep, forgiving block', req: at('holes', 3) },
+  { id: 'half-moon', name: 'Half-moon', blurb: 'A straight face and a round back', req: at('holes', 9) },
+];
+export const HEAD_METALS = ladder('holes', ['steel', 'iron', 'pewter', 'titanium', 'silver', 'chrome', 'bronze', 'copper', 'brass', 'gold', 'rose gold', 'platinum'], [0, 5, 10, 15, 20, 27, 34, 42, 52, 64, 78, 95])
+  .map((x) => ({ ...x, name: cap(x.id) }));
+export const SHAFT_METALS = ladder('birdies', ['steel', 'chrome', 'titanium', 'silver', 'brass', 'gold', 'platinum'], [0, 2, 4, 7, 10, 15, 22])
+  .map((x) => ({ ...x, name: cap(x.id) }));
+const colorItems = (list) => list.map(([id, name, req]) => ({ id, name, req }));
+export const GRIP_COLORS = colorItems([
+  ['#1f1f24', 'Black', free], ['#ff3fa4', 'Magenta', at('rounds', 1)], ['#39d0ff', 'Cyan', at('rounds', 2)], ['#4dff88', 'Green', at('rounds', 3)],
+  ['#ffb02e', 'Amber', at('rounds', 4)], ['#a46bff', 'Violet', at('rounds', 5)], ['#ffffff', 'White', at('rounds', 6)], ['#c8ff2e', 'Lime', at('rounds', 8)],
+]);
+export const SIGHT_GLOWS = colorItems([
+  ['#39ff88', 'Green', free], ['#39d0ff', 'Cyan', at('holes', 2)], ['#ff3fa4', 'Magenta', at('holes', 6)], ['#ffb02e', 'Amber', at('holes', 12)],
+  ['#a46bff', 'Violet', at('aces', 1)], ['#ffffff', 'White', at('birdies', 5)], ['#ff4040', 'Red', at('brawls', 1)],
+]);
+export const GOLF_BALLS = colorItems([
+  ['#39d0ff', 'Cyan', free], ['#c8ff2e', 'Lime', at('holes', 1)], ['#ff3fa4', 'Magenta', at('holes', 4)], ['#ffb02e', 'Amber', at('holes', 10)],
+  ['#a46bff', 'Violet', at('holes', 20)], ['#ffffff', 'White', at('aces', 1)], ['#ff4040', 'Red', at('brawls', 3)],
+]);
+
 /** Every locker section, in order. `slot` is the key in the loadout. */
 export const SECTIONS = [
   { group: 'Robot', slot: 'build', title: 'Build', items: BUILDS },
@@ -124,19 +154,29 @@ export const SECTIONS = [
   { group: 'Pins', slot: 'pinDesign', title: 'Pin design', items: PIN_DESIGNS },
   { group: 'Venue', slot: 'wood_lane', title: 'Lane wood', items: LANE_WOODS },
   { group: 'Venue', slot: 'rig', title: 'Lighting rig', items: RIGS },
+  { group: 'Putter', slot: 'putterHead', title: 'Putter head', items: PUTTER_HEADS },
+  { group: 'Putter', slot: 'putterMetal', title: 'Head metal', items: HEAD_METALS },
+  { group: 'Putter', slot: 'putterShaft', title: 'Shaft metal', items: SHAFT_METALS },
+  { group: 'Putter', slot: 'putterGrip', title: 'Grip', items: GRIP_COLORS, swatch: true },
+  { group: 'Putter', slot: 'putterGlow', title: 'Sight glow', items: SIGHT_GLOWS, swatch: true },
+  { group: 'Golf', slot: 'golfBall', title: 'Ball glow', items: GOLF_BALLS, swatch: true },
 ];
 
 export const DEFAULT_LOADOUT = Object.freeze({
   build: 'standard', shell: 'resin', resin: 'white', metal: 'steel', wood: 'pine', trim: 'black', frame: 'titanium', accent: '#39d0ff',
   dance: 'disco', ballPalette: 'lagoon', ballDesign: 'marble', pinPalette: 'regulation', pinDesign: 'classic', wood_lane: 'walnut', rig: 'disco',
   ballCustom: DEFAULT_CUSTOM.ball, pinCustom: DEFAULT_CUSTOM.pin,
+  putterHead: 'blade', putterMetal: 'steel', putterShaft: 'steel', putterGrip: '#1f1f24', putterGlow: '#39ff88', golfBall: '#39d0ff',
 });
 /** Which section "Shell" picks: resin, metal or wood (its choice is in the locker's shell tabs). */
 export const SHELL_KINDS = ['resin', 'metal', 'wood'];
 
-export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 0.9, flashing: true, guide: true, muted: false, camera: 'follow', left: false });
+export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 0.9, flashing: true, guide: true, muted: false, camera: 'follow', left: false, mode: 'bowling' });
 
-export const emptyStats = () => ({ pins: 0, strikes: 0, spares: 0, games: 0, turkeys: 0, best: 0, perfects: 0, gutters: 0, balls: 0 });
+/** The two games in the building. */
+export const MODES = Object.freeze(['bowling', 'golf']);
+
+export const emptyStats = () => ({ pins: 0, strikes: 0, spares: 0, games: 0, turkeys: 0, best: 0, perfects: 0, gutters: 0, balls: 0, holes: 0, aces: 0, birdies: 0, rounds: 0, brawls: 0, bestRound: 0, putts: 0 });
 
 export const catalogItem = (slot, id) => SECTIONS.find((s) => s.slot === slot)?.items.find((i) => i.id === id);
 
@@ -163,6 +203,21 @@ export function sanitize(loadout, stats) {
 /** Record a finished throw's effect on the lifetime stats: returns the new stats. */
 export function addBall(stats, { pins, strike, spare, gutter }) {
   return { ...stats, balls: stats.balls + 1, pins: stats.pins + pins, strikes: stats.strikes + (strike ? 1 : 0), spares: stats.spares + (spare ? 1 : 0), gutters: stats.gutters + (gutter ? 1 : 0) };
+}
+
+/** A hole of Glow Golf played out: its strokes against its par. */
+export function addHole(stats, { strokes, par, putts = strokes }) {
+  return { ...stats, holes: stats.holes + 1, putts: stats.putts + putts, aces: stats.aces + (strokes === 1 ? 1 : 0), birdies: stats.birdies + (strokes < par ? 1 : 0) };
+}
+
+/** A round of nine finished with `total` strokes (the best is the lowest). */
+export function addRound(stats, { total }) {
+  return { ...stats, rounds: stats.rounds + 1, bestRound: stats.bestRound ? Math.min(stats.bestRound, total) : total };
+}
+
+/** A fight finished. */
+export function addBrawl(stats, { won }) {
+  return { ...stats, brawls: stats.brawls + (won ? 1 : 0) };
 }
 
 export function addGame(stats, { score, turkeys, perfect }) {
@@ -207,4 +262,13 @@ export function createSave(store) {
     /** Marks only these (`slot:id`) as looked at. */
     markSeenIds(ids) { data.seen = [...new Set([...data.seen, ...ids])]; },
   };
+}
+
+/** Goes to the other game in the building: remembers it, and loads the page again in it. */
+export function switchMode(save, mode) {
+  save.data.settings.mode = mode;
+  save.save();
+  const url = new URL(globalThis.location.href);
+  url.searchParams.set('mode', mode);
+  globalThis.location.assign(url);
 }
