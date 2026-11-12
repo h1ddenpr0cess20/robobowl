@@ -8,7 +8,9 @@ export function createGolfUI(root, { save, handlers, holes }) {
 
   // ——— the scorecard: a row for par and one for each golfer.
   const card = el('div', { class: 'gcard' });
-  const info = el('div', { class: 'ginfo' });
+  const mine = el('span', { class: 'mine' });
+  const info = el('div', { class: 'ginfo', title: 'Scorecard (Tab)', onClick: () => board.classList.toggle('open') });
+  let holeInfo = [];
   const status = el('div', { class: 'status' });
   const pill = el('button', { class: 'sb-pill', 'aria-label': 'Scorecard', onClick: () => board.classList.toggle('open') }, 'Hole 1');
   const board = el('div', { class: 'scoreboard golf' }, pill, info, card, status);
@@ -60,12 +62,14 @@ export function createGolfUI(root, { save, handlers, holes }) {
     controls,
     /** Which hole it is. */
     setHole(hole, i) {
-      info.replaceChildren(el('b', {}, `Hole ${i + 1}`), el('span', {}, ` ${hole.name}`), el('span', { class: 'par' }, `Par ${hole.par}`));
+      holeInfo = [el('b', {}, `Hole ${i + 1}`), el('span', {}, ` ${hole.name}`), el('span', { class: 'par' }, `Par ${hole.par}`), mine, el('span', { class: 'chev' }, '▾')];
+      info.replaceChildren(...holeInfo);
       pill.textContent = `Hole ${i + 1} · Par ${hole.par}`;
     },
     setStatus(text) { status.textContent = text; waitText.textContent = text; },
     /** The scorecard. */
-    setScores(players, scores, current, active = null) {
+    setScores(players, scores, current, active = null, flash = false) {
+      mine.textContent = players[0].strokes ? `You: ${players[0].strokes}` : '';
       const head = el('tr', {}, el('th', { class: 'nm' }, ''), holes.map((_, i) => el('th', { class: i === current ? 'now' : '' }, i + 1)), el('th', {}, 'Tot'));
       const par = el('tr', { class: 'par' }, el('td', { class: 'nm' }, 'Par'), holes.map((hl, i) => el('td', { class: i === current ? 'now' : '' }, hl.par)), el('td', {}, holes.reduce((s, hl) => s + hl.par, 0)));
       const rows = players.map((p, k) => el('tr', { class: `${p === active ? 'active' : ''} ${p.isPlayer ? 'you' : ''}` },
@@ -77,7 +81,8 @@ export function createGolfUI(root, { save, handlers, holes }) {
         }),
         el('td', { class: 'tot' }, sum(scores[k]) || '')));
       card.replaceChildren(el('table', {}, head, par, ...rows));
-      if (scores.some((r) => r.some((v) => v !== null))) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
+      // The card opens by itself only when a score has just been written, and for a moment.
+      if (flash) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
     },
     /** Shows the aim and power controls (when `v` is the aim, `{ offset, power }`), or none. */
     setControls(v, enabled = true) {
@@ -91,6 +96,8 @@ export function createGolfUI(root, { save, handlers, holes }) {
     },
     /** Waiting for someone else's turn: the panel with fast forward and fight. */
     setWaiting(on) { waiting.hidden = !on; },
+    /** Opens or folds the full scorecard. */
+    toggleCard() { board.classList.toggle('open'); },
     setFast(on) { fastBtn.classList.toggle('on', on); },
     /** The fight's health bars and buttons, or none. */
     setBrawl(v) {

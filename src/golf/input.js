@@ -10,6 +10,7 @@ export function createGolfInput(ctx, actions) {
     if (k === 'escape' && ui.modalOpen) { ui.close(); return; }
     if (k === 'm') { actions.mute(); return; }
     if (k === 'l') { ui.menu.toggle('locker'); return; }
+    if (k === 'tab') { e.preventDefault(); ui.toggleCard(); return; }
     if (ui.modalOpen) return;
     if (k === 'f' && !e.repeat) { actions.fight(); return; }
     if (game.brawl) {

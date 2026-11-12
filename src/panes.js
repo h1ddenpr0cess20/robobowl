@@ -52,7 +52,7 @@ export function renderSettings(host, { save, h, close }) {
 }
 
 function renderGolfHelp(host) {
-  const keys = [['← →', 'Aim left / right'], ['↑ ↓', 'Power'], ['T', 'Auto-aim (reads the green)'], ['Space', 'Putt'], ['Shift', 'Hold to nudge finely'], ['V', 'Fast forward while the others play'], ['F', 'Fight whoever is taking too long'], ['J  K', 'Left / right punch (S to block)'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
+  const keys = [['← →', 'Aim left / right'], ['↑ ↓', 'Power'], ['T', 'Auto-aim (reads the green)'], ['Space', 'Putt'], ['Shift', 'Hold to nudge finely'], ['V', 'Fast forward while the others play'], ['F', 'Fight whoever is taking too long'], ['J  K', 'Left / right punch (S to block)'], ['Tab', 'Open or fold the scorecard'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
   host.replaceChildren(el('div', { class: 'pane scroll' },
     el('h3', {}, 'Controls'),
     el('div', { class: 'keys' }, keys.map(([k, d]) => el('div', { class: 'key' }, el('kbd', {}, k), el('span', {}, d)))),

@@ -175,10 +175,17 @@ input[type=range] { width: 100%; accent-color: var(--cyan); height: 26px; margin
 
 /* ——— Glow Golf: the same panels, the same neon, for the scorecard, the waiting bar and the fight. */
 [hidden] { display: none !important; }
-.scoreboard.golf { right: 190px; max-width: 760px; }
+.scoreboard.golf { right: auto; width: min(400px, calc(100vw - 200px)); max-width: none; padding: 6px 10px; }
+.scoreboard.golf .gcard, .scoreboard.golf .status { display: none; }
+.scoreboard.golf.open, .scoreboard.golf.flash { width: min(760px, calc(100vw - 200px)); }
+.scoreboard.golf.open .gcard, .scoreboard.golf.flash .gcard { display: block; margin-top: 4px; }
+.scoreboard.golf .ginfo { cursor: pointer; pointer-events: auto; padding: 0; }
+.ginfo .mine { margin-left: 10px; color: var(--cyan); font-weight: 700; }
+.ginfo .chev { margin-left: 8px; color: var(--dim); }
+.scoreboard.golf.open .chev { transform: rotate(180deg); }
 .ginfo { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 6px; font-size: 15px; white-space: nowrap; overflow: hidden; }
 .ginfo b { font-size: 17px; color: var(--cyan); }
-.ginfo .par { margin-left: auto; color: var(--gold); font-weight: 700; }
+.ginfo .par { margin-left: 10px; color: var(--gold); font-weight: 700; }
 .gcard { overflow-x: auto; }
 .gcard table { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .gcard th, .gcard td { text-align: center; font-size: 13px; padding: 3px 0; background: rgba(255,255,255,.04); border-radius: 4px; min-width: 0; }

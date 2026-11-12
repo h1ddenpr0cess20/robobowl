@@ -229,7 +229,7 @@ export function createGame(GFX, ctx) {
       save.save();
       ctx.announce?.();
     }
-    ui.setScores(players, game.scores, game.holeIndex, p);
+    ui.setScores(players, game.scores, game.holeIndex, p, true);
   }
 
   function afterTurn() {
@@ -249,7 +249,7 @@ export function createGame(GFX, ctx) {
     ui.setWaiting(false);
     ui.setControls(null);
     ui.setStatus(`${game.hole.name}: ${labelFor(me.strokes, game.hole.par)}`);
-    ui.setScores(players, game.scores, game.holeIndex);
+    ui.setScores(players, game.scores, game.holeIndex, null, true);
     for (const p of players) { if (p.golfer.state === 'react') { p.golfer.settle(); } }
   }
 
