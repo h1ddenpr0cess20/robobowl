@@ -11,8 +11,8 @@ export const METER = Object.freeze({ period: 1.8, perfect: 0.05, good: 0.12, gra
 /** The difficulty levels, in the order the menu shows them. Each sets how long the needle takes to sweep out and back. */
 export const DIFFICULTIES = Object.freeze([
   { id: 'easy', name: 'Easy', period: METER.period },
-  { id: 'normal', name: 'Normal', period: 0.8 },
-  { id: 'hard', name: 'Hard', period: 0.5 },
+  { id: 'normal', name: 'Normal', period: 1.2 },
+  { id: 'hard', name: 'Hard', period: 0.6 },
 ]);
 
 /** The sweep period for a difficulty id; an unknown id is played as Easy. */
