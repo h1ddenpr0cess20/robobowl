@@ -9,10 +9,17 @@ export function createInput(ctx, actions) {
     const k = e.key.toLowerCase();
     const { ui } = ctx;
     if (k === 'escape' && ui.modalOpen) { ui.close(); return; }
+    if (k === 'escape') { actions.cancel(); return; }
     if (k === 'm') { actions.mute(); return; }
     if (k === 'l') { ui.menu.toggle('locker'); return; }
     if (ui.modalOpen) return;
-    if ((k === ' ' || k === 'enter') && !e.repeat) { e.preventDefault(); actions.throwBall(); return; }
+    if ((k === ' ' || k === 'enter') && !e.repeat) {
+      e.preventDefault();
+      // (A focused button would also click on the key's release: that would be a second press of the meter.)
+      if (e.target?.tagName === 'BUTTON') e.target.blur();
+      actions.throwBall();
+      return;
+    }
     if (k === 't') { actions.autoAim(); return; }
     keys.add(k);
     if (k.startsWith('arrow')) e.preventDefault();
@@ -33,8 +40,6 @@ export function createInput(ctx, actions) {
       if (has('arrowright', 'd')) nudge('x', 0.35);
       if (has('q')) nudge('angle', -0.03);
       if (has('e')) nudge('angle', 0.03);
-      if (has('arrowup', 'w')) nudge('speed', 3);
-      if (has('arrowdown', 's')) nudge('speed', -3);
       if (has('z')) nudge('hook', -1.1);
       if (has('x')) nudge('hook', 1.1);
       if (moved) actions.sync();

@@ -13,5 +13,6 @@ npm run dev      # play
 npm test         # scoring, lane physics and unlock tests
 ```
 
-Controls: arrows move, Q/E aim, Up/Down power, Z/X hook, T auto-aim, Space throws, L locker, M sound.
+Controls: arrows move, Q/E aim, Z/X hook, T auto-aim, Space throws, L locker, M sound.
+Space starts the power meter and a second press stops it: land the needle on the gold mark for the power the aiming guide shows, and the farther off you are, the softer or harder the ball goes. There is no Power slider: power is all in the timing.
 Strikes make your robot dance. Pins, strikes, spares and games unlock finishes, dances and light rigs in the locker.

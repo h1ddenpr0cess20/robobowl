@@ -96,7 +96,7 @@ ctx.ui = createUI(document.getElementById('ui'), {
   },
 });
 ctx.ui.setMuted(music.audio.muted);
-const input = createInput(ctx, { throwBall: game.throwBall, autoAim: game.autoAim, sync: game.sync, mute: () => ctx.ui.setMuted(music.audio.toggleMute()) });
+const input = createInput(ctx, { throwBall: game.throwBall, cancel: game.cancelMeter, autoAim: game.autoAim, sync: game.sync, mute: () => ctx.ui.setMuted(music.audio.toggleMute()) });
 
 // ——— the loop
 const npcs = [];
@@ -109,7 +109,7 @@ function tick(dt) {
   ctx.runner.update(dt, time);
   game.update(dt, time);
   ctx.director.update(dt);
-  guide.update(save.data.settings.guide && game.phase === 'aim' && !ctx.ui.modalOpen ? game.throw : null);
+  guide.update(save.data.settings.guide && (game.phase === 'aim' || game.phase === 'meter') && !ctx.ui.modalOpen ? game.throw : null);
   const { cam } = ctx.director;
   hearing.listen();
   const runners = [ctx.runner, ...npcs.map((n) => n.runner)];

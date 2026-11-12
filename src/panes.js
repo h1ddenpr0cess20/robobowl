@@ -32,12 +32,13 @@ export function renderSettings(host, { save, h, close }) {
 }
 
 export function renderHelp(host) {
-  const keys = [['← →', 'Move along the foul line'], ['Q  E', 'Aim left / right'], ['↑ ↓', 'Power'], ['Z  X', 'Hook'], ['T', 'Auto-aim at the pocket'], ['Space', 'Throw'], ['Shift', 'Hold to nudge faster'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
+  const keys = [['← →', 'Move along the foul line'], ['Q  E', 'Aim left / right'], ['Z  X', 'Hook'], ['T', 'Auto-aim at the pocket'], ['Space', 'Throw: start the power meter, then press again to stop it'], ['Shift', 'Hold to nudge faster'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
   host.replaceChildren(el('div', { class: 'pane scroll' },
     el('h3', {}, 'Controls'),
     el('div', { class: 'keys' }, keys.map(([k, d]) => el('div', { class: 'key' }, el('kbd', {}, k), el('span', {}, d)))),
     el('h3', {}, 'Bowling'),
     el('p', {}, 'Ten frames, two balls each. A strike (all ten on the first ball) scores ten plus your next two balls; a spare scores ten plus your next ball. Three strikes in a row is a turkey. A perfect game is 300.'),
+    el('p', {}, 'Power is a matter of timing. Press Throw (or Space) to start the needle and press again to stop it: on the gold is the power the aiming guide shows, and the farther off, the softer or harder the ball goes, which sends it away from where you aimed.'),
     el('p', {}, 'The pocket is between the head pin and the pin behind it on your hook side. A hook curves the ball once it leaves the oil: start wide, aim across, and let it come back in.'),
     el('h3', {}, 'Unlocks'),
     el('p', {}, `Everything in the locker is earned by playing: ${Object.values(STATS).slice(0, 5).join(', ')} and more unlock robot finishes, ball and pin colors, lane woods, light rigs and dances.`)));
