@@ -91,6 +91,7 @@ ctx.ui = createUI(document.getElementById('ui'), {
       save.save();
     },
     onSetting(key, v) { save.data.settings[key] = v; music.audio.setVolume(key, v); save.save(); },
+    onChoice(key, v) { save.data.settings[key] = v; save.save(); ctx.ui.menu.refresh(); },
     onNewGame: game.newGame,
     onReset() { save.reset(); game.announced = new Set(); applyLoadout(ctx); game.newGame(); },
   },

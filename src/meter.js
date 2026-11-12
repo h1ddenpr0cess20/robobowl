@@ -5,8 +5,18 @@
  */
 import { THROW_LIMITS } from './lane.js';
 
-/** `period`: seconds for one sweep out and back. `perfect`, `good`: half-widths around the mark, as a fraction of the range. `grace`: presses this soon after the start are ignored (a double click is not a throw). */
+/** `period`: seconds for one sweep out and back (the default, Easy). `perfect`, `good`: half-widths around the mark, as a fraction of the range. `grace`: presses this soon after the start are ignored (a double click is not a throw). */
 export const METER = Object.freeze({ period: 1.8, perfect: 0.05, good: 0.12, grace: 0.2 });
+
+/** The difficulty levels, in the order the menu shows them. Each sets how long the needle takes to sweep out and back. */
+export const DIFFICULTIES = Object.freeze([
+  { id: 'easy', name: 'Easy', period: METER.period },
+  { id: 'normal', name: 'Normal', period: 1.2 },
+  { id: 'hard', name: 'Hard', period: 0.6 },
+]);
+
+/** The sweep period for a difficulty id; an unknown id is played as Easy. */
+export const periodFor = (id) => (DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[0]).period;
 
 /** The power the gold mark stands for: the aiming guide and the auto-aim are worked out at it. */
 export const SWEET = 8.2;
@@ -17,9 +27,9 @@ const [LOW, HIGH] = THROW_LIMITS.speed;
 export const toSpeed = (v) => LOW + v * (HIGH - LOW);
 export const fromSpeed = (s) => (s - LOW) / (HIGH - LOW);
 
-/** The needle `t` seconds after the meter starts: 0 → 1 → 0, at a steady pace. */
-export function sweep(t) {
-  const p = (t / METER.period) % 1;
+/** The needle `t` seconds after the meter starts: 0 → 1 → 0, at a steady pace (`period` seconds for each sweep out and back). */
+export function sweep(t, period = METER.period) {
+  const p = (t / period) % 1;
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
