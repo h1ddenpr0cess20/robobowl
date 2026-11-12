@@ -25,7 +25,7 @@ export function renderSettings(host, { save, h, close }) {
   host.replaceChildren(el('div', { class: 'pane scroll' },
     el('h3', {}, 'Sound'), range('music', 'Music'), range('sfx', 'Sound effects'),
     el('h3', {}, 'Play'), toggle('guide', 'Aiming guide', 'Dots down the lane along the ball’s path'),
-    toggle('meter', 'Power timing', 'Throw starts a swinging meter: stop it on your Power setting. Off throws at exactly that power'),
+    toggle('meter', 'Power timing', 'Throw starts a swinging meter: stop it on the gold. Off brings back the Power slider and a one-press throw'),
     toggle('flashing', 'Strobe flashing', 'Off gives a gentle glow instead of flashes'),
     el('h3', {}, 'Game'),
     el('div', { class: 'row' }, el('button', { class: 'pill', onClick: () => { close(); h.onNewGame(); } }, 'New game'),
@@ -33,13 +33,13 @@ export function renderSettings(host, { save, h, close }) {
 }
 
 export function renderHelp(host) {
-  const keys = [['← →', 'Move along the foul line'], ['Q  E', 'Aim left / right'], ['↑ ↓', 'Power (the mark to hit on the meter)'], ['Z  X', 'Hook'], ['T', 'Auto-aim at the pocket'], ['Space', 'Throw: start the power meter, then press again to stop it'], ['Shift', 'Hold to nudge faster'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
+  const keys = [['← →', 'Move along the foul line'], ['Q  E', 'Aim left / right'], ['↑ ↓', 'Power (when Power timing is off)'], ['Z  X', 'Hook'], ['T', 'Auto-aim at the pocket'], ['Space', 'Throw: start the power meter, then press again to stop it'], ['Shift', 'Hold to nudge faster'], ['L', 'Locker'], ['M', 'Sound on / off'], ['Esc', 'Close the menu']];
   host.replaceChildren(el('div', { class: 'pane scroll' },
     el('h3', {}, 'Controls'),
     el('div', { class: 'keys' }, keys.map(([k, d]) => el('div', { class: 'key' }, el('kbd', {}, k), el('span', {}, d)))),
     el('h3', {}, 'Bowling'),
     el('p', {}, 'Ten frames, two balls each. A strike (all ten on the first ball) scores ten plus your next two balls; a spare scores ten plus your next ball. Three strikes in a row is a turkey. A perfect game is 300.'),
-    el('p', {}, 'Your Power setting is the mark on the power meter. Press Throw (or Space) to start the needle and press again to stop it: on the gold is the power you set, and the farther off, the softer or harder the ball goes, which sends it away from where you aimed. Turn off Power timing in Settings to throw at exactly your setting.'),
+    el('p', {}, 'Power is a matter of timing. Press Throw (or Space) to start the needle and press again to stop it: on the gold is the power the aiming guide shows, and the farther off, the softer or harder the ball goes, which sends it away from where you aimed. Turn off Power timing in Settings to set the power with a slider instead.'),
     el('p', {}, 'The pocket is between the head pin and the pin behind it on your hook side. A hook curves the ball once it leaves the oil: start wide, aim across, and let it come back in.'),
     el('h3', {}, 'Unlocks'),
     el('p', {}, `Everything in the locker is earned by playing: ${Object.values(STATS).slice(0, 5).join(', ')} and more unlock robot finishes, ball and pin colors, lane woods, light rigs and dances.`)));

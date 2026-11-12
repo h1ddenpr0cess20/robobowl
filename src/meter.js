@@ -1,12 +1,15 @@
 /**
- * The power meter: a needle sweeps the power range back and forth and you stop it with a second press. The Power setting
- * is the mark to hit (so the aiming guide and the auto-aim still describe the throw you are going for); where you stop the
- * needle is the speed the ball is let go at.
+ * The power meter: a needle sweeps the power range back and forth and you stop it with a second press. A gold mark at the
+ * standard power (`SWEET`) is the throw the aiming guide and the auto-aim describe; where you stop the needle is the speed
+ * the ball is let go at. (There is no Power slider while the meter is on.)
  */
 import { THROW_LIMITS } from './lane.js';
 
 /** `period`: seconds for one sweep out and back. `perfect`, `good`: half-widths around the mark, as a fraction of the range. `grace`: presses this soon after the start are ignored (a double click is not a throw). */
 export const METER = Object.freeze({ period: 1.8, perfect: 0.05, good: 0.12, grace: 0.2 });
+
+/** The power the gold mark stands for: the aiming guide and the auto-aim are worked out at it. */
+export const SWEET = 8.2;
 
 const [LOW, HIGH] = THROW_LIMITS.speed;
 

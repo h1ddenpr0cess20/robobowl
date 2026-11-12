@@ -7,7 +7,7 @@ import { position, total } from './scoring.js';
 import { addBall, addGame, countTurkeys } from './progress.js';
 import { announceUnlocks } from './loadout.js';
 import { clamp, damp } from './util.js';
-import { fromSpeed, judge, METER, sweep, toSpeed } from './meter.js';
+import { fromSpeed, judge, METER, SWEET, sweep, toSpeed } from './meter.js';
 import { CONFETTI } from 'madness-engine/effects';
 
 export function createGame(GFX, ctx) {
@@ -26,7 +26,10 @@ export function createGame(GFX, ctx) {
   game.sync = () => {
     // A panel opening over the power meter calls the throw off.
     if (game.phase === 'meter' && (ctx.ui.modalOpen || game.over)) game.phase = 'aim';
-    ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over, game.phase === 'meter');
+    // With the meter on the power is the timing: the throw is aimed at the standard power, which the gold mark stands for.
+    const timed = !!ctx.save.data.settings.meter;
+    if (timed) game.throw.speed = SWEET;
+    ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over, game.phase === 'meter', timed);
   };
 
   game.autoAim = () => {

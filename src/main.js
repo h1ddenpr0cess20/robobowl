@@ -89,6 +89,7 @@ ctx.ui = createUI(document.getElementById('ui'), {
       if (key === 'muted') { ctx.ui.setMuted(music.audio.toggleMute()); return; }
       save.data.settings[key] = value ?? !save.data.settings[key];
       save.save();
+      game.sync();
     },
     onSetting(key, v) { save.data.settings[key] = v; music.audio.setVolume(key, v); save.save(); },
     onNewGame: game.newGame,

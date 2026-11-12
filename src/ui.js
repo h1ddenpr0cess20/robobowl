@@ -30,7 +30,7 @@ export function createUI(root, { save, handlers }) {
     inputs[s.key] = input;
     const out = el('output', {});
     inputs[s.key + 'Out'] = out;
-    return el('label', { class: 'slider' }, el('span', { class: 'sl' }, s.label, el('kbd', {}, s.keys)), input, out);
+    return el('label', { class: `slider slider-${s.key}` }, el('span', { class: 'sl' }, s.label, el('kbd', {}, s.keys)), input, out);
   });
   const throwLabel = el('span', {}, 'THROW');
   const throwBtn = el('button', { class: 'throw', onClick: () => h.onThrow() }, throwLabel, el('kbd', {}, 'Space'));
@@ -73,7 +73,7 @@ export function createUI(root, { save, handlers }) {
       pill.textContent = info ? `${info.over ? 'Final' : `Frame ${info.frame + 1}`} · ${total(rolls)}` : 'Frame 1';
       if (rolls.length) { board.classList.add('flash'); clearTimeout(flashTimer); flashTimer = setTimeout(() => board.classList.remove('flash'), 3200); }
     },
-    setControls(v, enabled = true, metering = false) {
+    setControls(v, enabled = true, metering = false, timed = false) {
       for (const s of SLIDERS) {
         inputs[s.key].value = v[s.key];
         const val = v[s.key];
@@ -84,6 +84,7 @@ export function createUI(root, { save, handlers }) {
       throwLabel.textContent = metering ? 'STOP' : 'THROW';
       autoBtn.disabled = !enabled;
       controls.classList.toggle('metering', metering);
+      controls.classList.toggle('timed', timed);
       controls.classList.toggle('off', !enabled && !metering);
     },
     /** Where the gold mark sits on the power meter, and where the needle is (both 0 to 1). */

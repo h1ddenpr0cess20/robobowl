@@ -40,8 +40,10 @@ export function createInput(ctx, actions) {
       if (has('arrowright', 'd')) nudge('x', 0.35);
       if (has('q')) nudge('angle', -0.03);
       if (has('e')) nudge('angle', 0.03);
-      if (has('arrowup', 'w')) nudge('speed', 3);
-      if (has('arrowdown', 's')) nudge('speed', -3);
+      if (!ctx.save.data.settings.meter) { // (with the meter on, power is the timing)
+        if (has('arrowup', 'w')) nudge('speed', 3);
+        if (has('arrowdown', 's')) nudge('speed', -3);
+      }
       if (has('z')) nudge('hook', -1.1);
       if (has('x')) nudge('hook', 1.1);
       if (moved) actions.sync();
