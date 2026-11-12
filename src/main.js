@@ -8,4 +8,6 @@ import { createSave, MODES } from './progress.js';
 const params = new URLSearchParams(location.search);
 const wanted = params.get('mode') ?? createSave().data.settings.mode;
 const mode = MODES.includes(wanted) ? wanted : 'bowling';
-await import(mode === 'golf' ? './golf/main.js' : './bowling.js');
+// (Two literal imports: the bundler can only split what it can read, so a choice made inside one import() would be left to fail in the built page.)
+if (mode === 'golf') await import('./golf/main.js');
+else await import('./bowling.js');
