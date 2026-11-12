@@ -1,7 +1,7 @@
 /**
  * The power meter: a needle sweeps the power range back and forth and you stop it with a second press. A gold mark at the
  * standard power (`SWEET`) is the throw the aiming guide and the auto-aim describe; where you stop the needle is the speed
- * the ball is let go at. (There is no Power slider while the meter is on.)
+ * the ball is let go at. (Power is only ever the timing: there is no slider for it.)
  */
 import { THROW_LIMITS } from './lane.js';
 

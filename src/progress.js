@@ -134,7 +134,7 @@ export const DEFAULT_LOADOUT = Object.freeze({
 /** Which section "Shell" picks: resin, metal or wood (its choice is in the locker's shell tabs). */
 export const SHELL_KINDS = ['resin', 'metal', 'wood'];
 
-export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 0.9, flashing: true, guide: true, meter: true, muted: false, camera: 'follow', left: false });
+export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 0.9, flashing: true, guide: true, muted: false, camera: 'follow', left: false });
 
 export const emptyStats = () => ({ pins: 0, strikes: 0, spares: 0, games: 0, turkeys: 0, best: 0, perfects: 0, gutters: 0, balls: 0 });
 

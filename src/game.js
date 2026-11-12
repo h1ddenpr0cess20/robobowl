@@ -12,7 +12,7 @@ import { CONFETTI } from 'madness-engine/effects';
 
 export function createGame(GFX, ctx) {
   const game = {
-    rolls: [], phase: 'aim', t: 0, throw: { x: 0.2, angle: 0, speed: 8.2, hook: -0.3 }, standing: Array(10).fill(true),
+    rolls: [], phase: 'aim', t: 0, throw: { x: 0.2, angle: 0, speed: SWEET, hook: -0.3 }, standing: Array(10).fill(true),
     gutter: false, announced: new Set(), over: false, fresh: [], pending: null,
     meter: { t: 0, value: 0 },
   };
@@ -26,10 +26,7 @@ export function createGame(GFX, ctx) {
   game.sync = () => {
     // A panel opening over the power meter calls the throw off.
     if (game.phase === 'meter' && (ctx.ui.modalOpen || game.over)) game.phase = 'aim';
-    // With the meter on the power is the timing: the throw is aimed at the standard power, which the gold mark stands for.
-    const timed = !!ctx.save.data.settings.meter;
-    if (timed) game.throw.speed = SWEET;
-    ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over, game.phase === 'meter', timed);
+    ctx.ui.setControls(game.throw, game.phase === 'aim' && !ctx.ui.modalOpen && !game.over, game.phase === 'meter');
   };
 
   game.autoAim = () => {
@@ -76,12 +73,11 @@ export function createGame(GFX, ctx) {
     ctx.ui.setScore(game.rolls, position(game.rolls));
   };
 
-  /** The Throw button: with the power meter on, the first press starts the meter and the second stops it and throws. */
+  /** The Throw button: the first press starts the power meter and the second stops it and throws. */
   game.throwBall = () => {
-    const { ui, save } = ctx;
+    const { ui } = ctx;
     if (game.phase === 'meter') { lockMeter(); return; }
     if (game.phase !== 'aim' || ui.modalOpen || game.over) return;
-    if (!save.data.settings.meter) { deliver(game.throw.speed); return; }
     game.phase = 'meter';
     game.meter = { t: 0, value: 0 };
     ui.setMeterMark(fromSpeed(game.throw.speed));
