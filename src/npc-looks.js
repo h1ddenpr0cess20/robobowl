@@ -9,5 +9,5 @@ export const METALS_LIST = [
   { build: 'standard', shell: 'metal', metal: 'chrome', trim: 'blue', frame: 'platinum', accent: '#a46bff' },
   { build: 'standard', shell: 'resin', color: 'orange', trim: 'black', frame: 'titanium', accent: '#39d0ff' },
   { build: 'heavy', shell: 'wood', wood: 'cherry', trim: 'black', frame: 'gold', accent: '#ff4040' },
-  { build: 'standard', shell: 'resin', color: 'pink', trim: 'grey', frame: 'rose gold', accent: '#ffffff' },
+  { build: 'standard', shell: 'resin', color: 'pink', trim: 'gray', frame: 'rose gold', accent: '#ffffff' },
 ];
