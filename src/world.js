@@ -1,6 +1,6 @@
 /**
  * The alley: the lane in lacquered wood, its gutters, the pin deck and the pit, the masking unit and sign behind
- * the pins, and the pins themselves. Metres, laid out as lane.js has it (the foul line at z = 0, the pins down -z).
+ * the pins, and the pins themselves. Meters, laid out as lane.js has it (the foul line at z = 0, the pins down -z).
  */
 import { createBowlingBall } from 'madness-engine/props/bowling-ball';
 import { createBowlingPin } from 'madness-engine/props/bowling-pin';

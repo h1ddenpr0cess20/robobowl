@@ -71,7 +71,7 @@ export const PIN_DESIGNS = [
 ];
 
 export const RESIN = [
-  ['white', 0], ['black', 0], ['grey', 20], ['red', 80], ['blue', 150], ['yellow', 250], ['orange', 400], ['green', 600],
+  ['white', 0], ['black', 0], ['gray', 20], ['red', 80], ['blue', 150], ['yellow', 250], ['orange', 400], ['green', 600],
   ['teal', 800], ['purple', 1000], ['pink', 1300], ['gold', 1700],
 ].map(([id, v]) => ({ id, name: id[0].toUpperCase() + id.slice(1), req: at('pins', v) }));
 
