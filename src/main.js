@@ -6,7 +6,7 @@
 import * as GFX from 'madness-engine/gfx';
 import { createStage } from 'madness-engine/stage';
 import { createEffects } from 'madness-engine/effects';
-import { paintRoom } from 'madness-engine/textures/rooms/venue';
+import { paintRoom } from 'madness-classics/textures/rooms/venue';
 import { createAlley, CENTER } from './world.js';
 import { createBowler } from './bowler.js';
 import { createRunner } from './runner.js';
