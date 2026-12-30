@@ -3,7 +3,7 @@
  * moving heads, bulbs) hung round the lanes and keeping the band's beat. Only the chosen rig is on; a strike turns any of
  * them up (`celebrate`), and `flashing: false` keeps the strobes from flashing.
  */
-import { createLightshow } from 'madness-engine/scenery/lightshow';
+import { createLightshow } from 'madness-classics/scenery/lightshow';
 import { LANE } from './lane.js';
 import { HALL, PITCH } from './world.js';
 

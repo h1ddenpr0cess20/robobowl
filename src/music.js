@@ -1,5 +1,5 @@
 /** The music: robotic techno (techno.js), starting when the sound wakes, and its beat for the lights and dances. */
-import { createAudio } from 'madness-engine/audio';
+import { createAudio } from 'madness-classics/audio';
 import { createTechno } from './techno.js';
 import { TEMPO } from './util.js';
 
